@@ -16,6 +16,11 @@ from urllib.request import ProxyHandler, build_opener
 
 PUBLIC_IDE = "https://x2c.build/ide/"
 PACKAGE = "chrome-devtools-mcp@1.17.0"
+# The IDE uses these two paths to create and read share links.
+PASTEFY_SHARE_PATTERNS = (
+    "https://pastefy.app/api/v2/paste",
+    "https://pastefy.app/*/raw",
+)
 CHROME_BUNDLE = Path("Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 WORKSPACE = Path(__file__).resolve().parent.parent
 
@@ -125,6 +130,7 @@ def connect(state):
     args = [
         npx, "--yes", PACKAGE, f"--browserUrl={endpoint}", "--categoryExperimentalWebmcp=true",
         "--no-usage-statistics", "--no-performance-crux", f"--allowedUrlPattern={origin}/*",
+        *(f"--allowedUrlPattern={pattern}" for pattern in PASTEFY_SHARE_PATTERNS),
     ]
     env = {**os.environ, "PATH": search_path, "npm_config_cache": str(state / "npm-cache")}
     os.execve(npx, args, env)
