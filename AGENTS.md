@@ -1,9 +1,5 @@
 # x2c app development
-
-x2c is a superset of C.
-
-For x2c.build requests, use the requested live browser tab as the workspace. Discover WebMCP tools in that tab and verify the active workspace before starting app work. Read, edit, build, and test in the IDE. Do not substitute a local workflow.
-
-Limit discovery to the public site, public documentation, and tools available to ordinary users. Exclude other checkouts, private session memory, SDK internals, and machine-specific configuration.
-
-Try available recovery steps before asking the user to act. If blocked, report the check that failed, what you observed, and the action needed.
+x2c is a superset of C. For x2c.build, work in the requested live tab.
+First check your available tools for a direct WebMCP connection. Use the browser connector to list pages, list the tab’s WebMCP tools, and call workspace_status directly. Verify the returned workspace before doing app work. Tool names alone do not prove a connection.
+Never open developer tools, use screenshots or simulate clicks to do this. Do not search local files, private memory or other projects, or change settings. If no direct connection is available, stop and say which step failed and what is missing.
+Create new apps from scratch. Leave existing drafts alone. Use the IDE’s guides, edit, build and test through WebMCP.
