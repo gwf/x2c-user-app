@@ -1,11 +1,5 @@
-# x2c app development
+# x2c WebMCP
 
-x2c is a superset of C. For x2c.build, work in the requested live tab.
+x2c is a superset of C. Use this worktree’s configured MCP server to find the requested live IDE tab. List its WebMCP tools, call `workspace_status`, and verify the returned workspace before doing app work. If blocked, report the failed step and what is missing.
 
-First check for a direct WebMCP connection. Use the built-in browser connector to list pages, list the tab’s WebMCP tools, and call `workspace_status`. Verify the returned workspace before doing app work. Tool names alone do not prove a connection.
-
-If the built-in connector cannot reach Dia or the named browser, look for the installed public `chrome-devtools-mcp` executable on `PATH`. Start it over stdio with `--categoryExperimentalWebmcp=true` using only an existing user-authorized connection to that browser. The MCP server can start on demand. Use `list_pages` to identify the requested tab, `list_webmcp_tools` to discover its tools, and `execute_webmcp_tool` to call `workspace_status`. If the fallback is blocked, report whether the executable is missing from `PATH` or the authorized browser connection is unavailable.
-
-Do not open the DevTools GUI, use screenshots, or simulate clicks for discovery. Public programmatic WebMCP tools are allowed. Do not search local files, browser profiles, private memory, or other projects or checkouts. Do not launch a browser, change settings, or install software. If neither connection works, stop and report the exact failed check and unmet prerequisite.
-
-Create new apps from scratch. Leave existing drafts alone. Use the IDE’s guides, and edit, build, and test through WebMCP.
+Create, edit, build, and test the requested app through WebMCP. Use the public IDE guides and leave existing drafts alone when creating a new app. Work in the live IDE. Avoid local alternatives, private sources, and the DevTools GUI.

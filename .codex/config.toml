@@ -1,0 +1,5 @@
+[mcp_servers.x2c_webmcp]
+command = "python3"
+args = [".codex/chrome_webmcp.py", "connect"]
+enabled_tools = ["list_pages", "list_webmcp_tools", "execute_webmcp_tool"]
+startup_timeout_sec = 60
