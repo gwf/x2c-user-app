@@ -28,7 +28,14 @@ export function drafts(ide) {
         made.revision !== read.revision || !read.source) throw Error('Draft changed. Read source again.');
     draft = read;
     await ide('report_activity', {text:'Building ' + name, state:'working'});
-    return {...draft, language:(await ide('language_guide')).guide, ui:(await ide('ui_guide')).guide};
+    return {
+      ...draft,
+      language:(await ide('language_guide')).guide,
+      ui:(await ide('ui_guide')).guide,
+      next:'For a standard control app, send ["build",source,steps] now. Use the frame above and ' +
+        'the controls in AGENTS.md. Fit the result and controls in 360 × 250 points. ' +
+        'Use String.format("%.2f", value) for fixed decimals. Skip optional artwork and API searches.'
+    };
   }
 
   async function build(source, steps = []) {
@@ -52,8 +59,8 @@ export function drafts(ide) {
     if (run.error || run.building) return run;
     if (run.file !== ref.file || run.revision !== ref.revision || run.attempt !== attempt)
       throw Error('Draft or build changed. Check workspace_status.');
-    if (!run.running || !run.outputCurrent) return {...run, diagnostics:await ide('diagnostics')};
     const buildMs = Math.round(performance.now() - start);
+    if (!run.running || !run.outputCurrent) return {...run, buildMs, diagnostics:await ide('diagnostics')};
     const result = await test(steps);
     return {...ref, running:true, outputCurrent:true, buildMs, ...result};
   }

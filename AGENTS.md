@@ -5,6 +5,17 @@ https://x2c.build/agent/ and leave the requested app running there.
 Use the browser for opening the tab, Connect agent and handoff. Never
 switch to direct WebMCP, local builds or a debugging port.
 
+For a small app with text, inputs or buttons, go straight from `new` to
+`build`. Use the frame from `new` and the controls below. Put the complete
+requested behavior and its checks in that first build. No preliminary
+API survey, probes, client wrappers or starter implementation review.
+If a required capability is missing here, look up just that capability.
+
+Use spacing, alignment and type to make a clear layout. Use the standard
+theme and plain labels. Skip icon searches, canvas art and custom drawing
+unless the request needs them. Keep the main controls and results visible
+in 360 × 250 points. The preview can be smaller than the requested window.
+
 ## New app from a clone made in this chat
 
 1. In the clone start `node mcp.mjs` with `tty:true, yield_time_ms:1000`.
@@ -18,7 +29,7 @@ switch to direct WebMCP, local builds or a debugging port.
    Select **Connect agent** if off. Leave permission prompts to the user.
 3. Send `["new","MyApp"]` with the requested name. It binds the new
    source ID, creates a named draft and returns the source and live guides.
-   No separate setup, guide calls or client code needed.
+   No separate setup, guide calls or client code needed. Keep the IDE visible.
 4. Send `["build",code,steps]` with the **complete x2c source string** and
    a short sequence of actions. This edits only the new draft, builds the
    edited revision, runs it and reads back the UI after each action.
@@ -29,15 +40,17 @@ switch to direct WebMCP, local builds or a debugging port.
    Leave the app at a useful initial state. Keep the tab with
    `await tab.markDeliverable()` when available. Send `quit` and a newline.
 
-Send each array with `write_stdin` in that same session. In functions.exec:
+Send each array with `write_stdin` in that same session. In functions.exec
+replace ID with the session ID.
 
 ```js
 text((await tools.write_stdin({session_id:ID, chars:JSON.stringify(["new","MyApp"])+"\n", yield_time_ms:1200})).output)
 ```
 
-Use about 4000 ms for a build. If the reply is pending, read the same
-session with empty input. A step is a button label or a pair of control
-ID/label and value. Examples of step arrays include `["Next","Clear"]`
+Use about 5000 ms for a build. If the reply is pending, keep the IDE
+visible and read the same session with empty input. A step is a button
+label or a pair containing a control ID or label and a value.
+Examples of step arrays include `["Next","Clear"]`
 and `[["speed",2.5],["speed",1]]`. For repeated actions pass
 `Array(10).fill("Next")` as steps in one request. Use a short sequence
 that exercises the requested behavior, including meaningful boundaries.
@@ -46,13 +59,9 @@ a full test after it passes.
 
 ## First build
 
-For a small app, write the complete behavior in the first build. Use
-the returned frame example. Choose a clean, compact layout with standard
-controls and clear hierarchy. Keep the primary actions and output visible
-in a 360 × 250 point pane. A requested window height does not set the
-actual preview size. Add space when the viewport allows. Avoid decorative
-work that displaces the controls. Once the app fits and the requested
-behavior works, deliver it. Do not stop at a plan or a probe.
+Keep state before the frame loop. Place these controls inside the frame.
+Adapt them to the request. Once the app fits and the requested behavior
+works, deliver it. Do not stop at a plan or a probe.
 
 ```x2c
 // Declare double speed = 1; and int n = 0; before the frame loop.
@@ -66,9 +75,10 @@ ui.column (width: fill, pad: 12, gap: 8) {
 }
 ```
 
-Match displayed numeric precision to the calculation. Use a bare icon
-name or a plain label. Only look up APIs missing from the guides.
-Use `["describe_component",{"name":"slider"}]` or `["lookup",{"query":"layout"}]`.
+Match displayed numeric precision to the calculation. For fixed decimals,
+use `ui.text(String.format("Speed %.2f", speed));`. Keep display formatting
+separate from the numeric value. For APIs missing from the guides,
+use `["describe_component",{"name":"slider"}]` or `["lookup",{"query":"layout"}]`.
 For longer work use `["report_activity",{"text":"Checking controls","state":"working"}]`.
 Share only on request.
 
