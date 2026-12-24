@@ -23,7 +23,7 @@ in 360 × 250 points. The preview can be smaller than the requested window.
    This is the bundled MCP client. Use its commands below directly.
 2. In Codex call `open_in_codex` with
    `{target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"}`.
-   If queued, call `navigate_to_codex_page` with the returned threadId.
+   If queued, save the returned threadId and call `navigate_to_codex_page` with it.
    Do both in one tool call. If the panel tool is absent, use
    `cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
    Select **Connect agent** if off. Leave permission prompts to the user.
@@ -47,9 +47,15 @@ replace ID with the session ID.
 text((await tools.write_stdin({session_id:ID, chars:JSON.stringify(["new","MyApp"])+"\n", yield_time_ms:1200})).output)
 ```
 
-Use about 5000 ms for a build. If the reply is pending, keep the IDE
-visible and read the same session with empty input. A step is a button
-label or a pair containing a control ID or label and a value.
+Use about 5000 ms for a build. If the reply is pending, check that the
+existing IDE is visible and read the same session with empty input.
+If the preview is in the background, show the same thread with
+`navigate_to_codex_page({threadId})`. Do not open its URL again. Reloading
+disconnects the selected MCP source and stops the running app.
+If a step is unconfirmed, use `["test",[]]` to check the settled state
+before continuing. A late click may have taken effect.
+
+A step is a button label or a pair containing a control ID or label and a value.
 Examples of step arrays include `["Next","Clear"]`
 and `[["speed",2.5],["speed",1]]`. For repeated actions pass
 `Array(10).fill("Next")` as steps in one request. Use a short sequence
@@ -69,12 +75,14 @@ ui.column (width: fill, pad: 12, gap: 8) {
   ui.text(%"Step $n", size: 24, font: CUI_FONT_MEDIUM);
   ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
   ui.row (width: fill, gap: 8) {
-    if (ui.button("Next", variant: primary, width: fill)) n++;
+    if (ui.button("Next", variant: primary, size: CUI_SIZE_LG, width: fill)) n++;
     if (ui.button("Clear", disabled: !n)) n = 0;
   }
 }
 ```
 
+Use the options shown above. Button size is `CUI_SIZE_SM`, `CUI_SIZE_MD`
+or `CUI_SIZE_LG`. Buttons have no `height` option.
 Match displayed numeric precision to the calculation. For fixed decimals,
 use `ui.text(String.format("Speed %.2f", speed));`. Keep display formatting
 separate from the numeric value. For APIs missing from the guides,

@@ -34,6 +34,7 @@ export function drafts(ide) {
       ui:(await ide('ui_guide')).guide,
       next:'For a standard control app, send ["build",source,steps] now. Use the frame above and ' +
         'the controls in AGENTS.md. Fit the result and controls in 360 × 250 points. ' +
+        'For a large button use size: CUI_SIZE_LG. Buttons have no height option. ' +
         'Use String.format("%.2f", value) for fixed decimals. Skip optional artwork and API searches.'
     };
   }
@@ -68,6 +69,7 @@ export function drafts(ide) {
   async function test(steps = []) {
     if (!draft || !Array.isArray(steps)) throw Error('Expected a new draft and an array of steps.');
     const start = performance.now();
+    const finish = result => ({...result, checkMs:Math.round(performance.now() - start)});
     const ref = target(draft);
     const inspect = () => ide('inspect_ui', ref);
     let ui = await inspect();
@@ -75,7 +77,7 @@ export function drafts(ide) {
       await delay(75);
       ui = await inspect();
     }
-    if (!ui.nodes?.length) return {error:ui.error || 'No UI snapshot yet'};
+    if (!ui.nodes?.length) return finish({error:ui.error || 'No UI snapshot yet'});
     const result = {initial:summary(ui), steps:[]};
     for (const step of steps) {
       const set = Array.isArray(step);
@@ -83,15 +85,16 @@ export function drafts(ide) {
       const action = set ? 'set_value' : 'press';
       const matches = ui.nodes.filter(n => (n.label === label || n.id === label) && n.actions.includes(action));
       if (matches.length !== 1 || matches[0].disabled) {
-        return {...result, stoppedAt:step, error:'Expected one enabled ' + action + ' control'};
+        return finish({...result, stoppedAt:step, error:'Expected one enabled ' + action + ' control'});
       }
       const reply = await ide('interact', {...ref, id:matches[0].id, action, value});
       // Inspect even an unconfirmed action. Never repeat a possible write.
       ui = await inspect();
-      if (!ui.nodes) return {...result, stoppedAt:step, error:ui.error, reply};
+      if (!ui.nodes) return finish({...result, stoppedAt:step, error:ui.error, reply});
       result.steps.push({step, ...summary(ui)});
       if ((!reply.delivered && !reply.unchanged) || reply.retained === false || reply.error)
-        return {...result, stoppedAt:step, error:reply.error || 'Check the observed value', reply};
+        return finish({...result, stoppedAt:step, error:reply.error || 'Check the observed value', reply,
+          next:'Keep this tab visible without reopening the URL. Check ["test",[]] for late changes before continuing.'});
     }
     const shot = await ide('app_screenshot', ref);
     if (shot.png) {
@@ -99,7 +102,7 @@ export function drafts(ide) {
       result.preview = join(directory, 'preview.png');
       writeFileSync(result.preview, Buffer.from(shot.png, 'base64'));
     } else result.previewError = shot.error;
-    return {...result, checkMs:Math.round(performance.now() - start)};
+    return finish(result);
   }
   return {create, build, test, close() {
     if (directory) rmSync(directory, {recursive:true, force:true});
