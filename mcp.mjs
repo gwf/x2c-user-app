@@ -75,14 +75,15 @@ try {
   for await (const line of input) {
     if (line === 'quit') break;
     try {
-      const [command, args = command === 'test' ? [] : {}, steps] = JSON.parse(line);
+      const [command, args = command === 'test' ? [] : {}, ...rest] = JSON.parse(line);
       const name = command === 'schema' ? args : command;
       if (!sourceId) {
         sourceId = await select();
         print({sourceId});
       }
-      if (command === 'new') print(await session.create(args));
-      else if (command === 'build') print(await session.build(args, steps));
+      if (command === 'app') print(await session.app(args, ...rest));
+      else if (command === 'new') print(await session.create(args));
+      else if (command === 'build') print(await session.build(args, ...rest));
       else if (command === 'test') print(await session.test(args));
       else print(await ide(name, args, command === 'schema'));
     } catch (error) {

@@ -7,6 +7,31 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const target = ({file, revision}) => ({file, revision});
 
+// These are ordinary x2c statements. Keep the resulting program readable
+// and editable in the IDE, with state outside the frame loop.
+function program(name, state, body) {
+  if (typeof name !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(name) ||
+      typeof state !== 'string' || typeof body !== 'string' || !body.trim())
+    throw Error('Expected app name, state declarations and x2c statements for the frame.');
+  const indent = (s,n) => s.trim().split(/\r?\n/).map(line => line && ' '.repeat(n) + line).join('\n');
+  return `import "x2cui" with App, Ui;
+
+int main(void) {
+  App app = auto App.open(title: "${name}", width: 360, height: 250);
+${indent(state,2)}
+
+  while (app.frame()) {
+    Ui ui = app.ui();
+    ui.column (width: fill, pad: 14, gap: 10) {
+      ui.text("${name}", size: 20, font: CUI_FONT_MEDIUM);
+${indent(body,6)}
+    }
+  }
+  return 0;
+}
+`;
+}
+
 function summary({nodes}) {
   return {
     text:nodes.filter(n => n.label && !n.disabled && !n.actions.length).map(n => n.label),
@@ -18,6 +43,13 @@ function summary({nodes}) {
 
 export function drafts(ide) {
   let draft, directory;
+  async function app(name, state, body) {
+    const source = program(name, state, body);
+    const made = await create(name);
+    if (made.error) return made;
+    return {...await build(source), source};
+  }
+
   async function create(name) {
     if (draft) throw Error('This session already created ' + draft.file);
     const status = await ide('workspace_status');
@@ -51,7 +83,7 @@ export function drafts(ide) {
     const ref = target(draft);
     const start = performance.now();
     let run = await ide('build_and_run', {...ref, wait:true, timeoutMs:5000});
-    const attempt = run.attempt;
+    const {attempt, buildStartedAt} = run;
     const deadline = Date.now() + 30000;
     while (run.building && run.attempt === attempt && Date.now() < deadline) {
       await delay(250);
@@ -61,9 +93,9 @@ export function drafts(ide) {
     if (run.file !== ref.file || run.revision !== ref.revision || run.attempt !== attempt)
       throw Error('Draft or build changed. Check workspace_status.');
     const buildMs = Math.round(performance.now() - start);
-    if (!run.running || !run.outputCurrent) return {...run, buildMs, diagnostics:await ide('diagnostics')};
+    if (!run.running || !run.outputCurrent) return {...run, buildStartedAt, buildMs, diagnostics:await ide('diagnostics')};
     const result = await test(steps);
-    return {...ref, running:true, outputCurrent:true, buildMs, ...result};
+    return {...ref, running:true, outputCurrent:true, buildStartedAt, buildMs, ...result};
   }
 
   async function test(steps = []) {
@@ -104,7 +136,7 @@ export function drafts(ide) {
     } else result.previewError = shot.error;
     return finish(result);
   }
-  return {create, build, test, close() {
+  return {app, create, build, test, close() {
     if (directory) rmSync(directory, {recursive:true, force:true});
   }};
 }

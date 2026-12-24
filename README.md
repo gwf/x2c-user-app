@@ -27,13 +27,19 @@ have already loaded the MCP configuration. The agent can run
 client reads the same server entry and calls the relay over MCP on
 standard input and output. It needs no additional packages.
 
-For a new app, the bundled client groups the IDE calls into three commands.
+The bundled client groups the IDE calls into these commands.
 
 | Command | Result |
 | --- | --- |
+| `["app","MyApp",state,body]` | Create and run a simple app with your x2c declarations and frame statements |
 | `["new","MyApp"]` | A new draft in the newly connected tab, its source and the IDE guides |
 | `["build",source,steps]` | A guarded edit, a build, and the observed results of the steps |
 | `["test",steps]` | Another sequence of interactions with the running revision |
+
+For simple controls, `app` supplies the window, loop, title and column.
+It returns the complete editable x2c program. For custom layouts, device
+access or more complex behavior, start with `new` and send a full program
+with `build`. Both paths use the same revision checks and MCP tools.
 
 Send JSON arrays one per line. Use a button label for a press and a
 label or ID paired with a value for an input change. Each result shows

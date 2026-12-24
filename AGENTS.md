@@ -1,94 +1,86 @@
 # Build in the public x2c IDE
 
-Use **MCP only** for IDE operations. Work in one visible integrated tab at
-https://x2c.build/agent/ and leave the requested app running there.
-Use the browser for opening the tab, Connect agent and handoff. Never
-switch to direct WebMCP, local builds or a debugging port.
+Use MCP only for IDE work. Open one integrated browser tab and leave
+the app running there. Never switch to direct WebMCP, a local build or
+a debugging port. Share only on request.
 
-For a small app with text, inputs or buttons, go straight from `new` to
-`build`. Use the frame from `new` and the controls below. Put the complete
-requested behavior and its checks in that first build. No preliminary
-API survey, probes, client wrappers or starter implementation review.
-If a required capability is missing here, look up just that capability.
+## New clone in Codex
 
-Use spacing, alignment and type to make a clear layout. Use the standard
-theme and plain labels. Skip icon searches, canvas art and custom drawing
-unless the request needs them. Keep the main controls and results visible
-in 360 × 250 points. The preview can be smaller than the requested window.
-
-## New app from a clone made in this chat
-
-1. In the clone start `node mcp.mjs` with `tty:true, yield_time_ms:1000`.
-   Keep its session ID. Wait for `"ready":true` before opening the tab.
-   This is the bundled MCP client. Use its commands below directly.
-2. In Codex call `open_in_codex` with
-   `{target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"}`.
-   If queued, save the returned threadId and call `navigate_to_codex_page` with it.
-   Do both in one tool call. If the panel tool is absent, use
-   `cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
-   Select **Connect agent** if off. Leave permission prompts to the user.
-3. Send `["new","MyApp"]` with the requested name. It binds the new
-   source ID, creates a named draft and returns the source and live guides.
-   No separate setup, guide calls or client code needed. Keep the IDE visible.
-4. Send `["build",code,steps]` with the **complete x2c source string** and
-   a short sequence of actions. This edits only the new draft, builds the
-   edited revision, runs it and reads back the UI after each action.
-   It returns a temporary PNG path in `preview`. View it with `view_image`.
-5. Check `running`, `outputCurrent`, the actual values and layout. If needed
-   fix the specific defect with another build. Use `["test",steps]` for
-   more checks without rebuilding. Do not retry unconfirmed actions blindly.
-   Leave the app at a useful initial state. Keep the tab with
-   `await tab.markDeliverable()` when available. Send `quit` and a newline.
-
-Send each array with `write_stdin` in that same session. In functions.exec
-replace ID with the session ID.
+After cloning, start the bundled MCP client and open the IDE together
+in one functions.exec call. Replace DIR with the clone path. This works
+even if the chat started before the project MCP configuration loaded.
 
 ```js
-text((await tools.write_stdin({session_id:ID, chars:JSON.stringify(["new","MyApp"])+"\n", yield_time_ms:1200})).output)
+const p = await tools.exec_command({cmd:"node mcp.mjs",workdir:DIR,tty:true,yield_time_ms:1100})
+store("sid",p.session_id)
+if (!p.output.includes('"ready":true')) { text(p); exit() }
+const r = await tools.mcp__codex_app__open_in_codex({target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"})
+const tab = r.structuredContent ?? JSON.parse(r.content[0].text)
+if (tab.status==="queued") await tools.mcp__codex_app__navigate_to_codex_page({threadId:tab.threadId})
 ```
 
-Use about 5000 ms for a build. If the reply is pending, check that the
-existing IDE is visible and read the same session with empty input.
-If the preview is in the background, show the same thread with
-`navigate_to_codex_page({threadId})`. Do not open its URL again. Reloading
-disconnects the selected MCP source and stops the running app.
-If a step is unconfirmed, use `["test",[]]` to check the settled state
-before continuing. A late click may have taken effect.
+If startup is pending, read the same session until ready, then open the
+tab. The client waits for the new source ID. No separate discovery,
+setup calls or helper scripts needed. If the panel tool is absent, use
+`cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
+Select **Connect agent** if off. Leave permission prompts to the user.
 
-A step is a button label or a pair containing a control ID or label and a value.
-Examples of step arrays include `["Next","Clear"]`
-and `[["speed",2.5],["speed",1]]`. For repeated actions pass
-`Array(10).fill("Next")` as steps in one request. Use a short sequence
-that exercises the requested behavior, including meaningful boundaries.
-Check expectations against the returned text and controls. Avoid repeating
-a full test after it passes.
+## Choose the first build
 
-## First build
+For a simple app with text, inputs or buttons, send **app** directly.
+Supply the requested behavior as x2c. The client inserts your declarations
+before the frame loop and your statements inside a padded, full-width
+column below the title. It creates the named draft, reads the IDE guides,
+applies the source with revision checks and builds it. Adapt this example
+to the request. Never run the example as a probe.
 
-Keep state before the frame loop. Place these controls inside the frame.
-Adapt them to the request. Once the app fits and the requested behavior
-works, deliver it. Do not stop at a plan or a probe.
+```js
+const app = ["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
+ui.text(String.format("Distance in two hours: %.2f", speed * 2), size: 24);
+if (ui.button("Clear", disabled: speed == 0)) speed = 0;`]
+text((await tools.write_stdin({session_id:load("sid"),chars:JSON.stringify(app)+"\n",yield_time_ms:5000})).output)
+```
+
+Use plain labels and the standard theme. Keep results and controls visible
+in 360 × 250 points. The preview can be smaller than the requested window.
+Use one row for related actions. Buttons support size and width, no height.
 
 ```x2c
-// Declare double speed = 1; and int n = 0; before the frame loop.
-ui.column (width: fill, pad: 12, gap: 8) {
-  ui.text(%"Step $n", size: 24, font: CUI_FONT_MEDIUM);
-  ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
-  ui.row (width: fill, gap: 8) {
-    if (ui.button("Next", variant: primary, size: CUI_SIZE_LG, width: fill)) n++;
-    if (ui.button("Clear", disabled: !n)) n = 0;
-  }
+// With int n = 0; in the state
+ui.text(%"Step $n", size: 24, font: CUI_FONT_MEDIUM);
+ui.row (width: fill, gap: 8) {
+  if (ui.button("Next", variant: primary, width: fill)) n++;
+  if (ui.button("Clear", disabled: !n)) n = 0;
 }
 ```
 
-Use the options shown above. Button size is `CUI_SIZE_SM`, `CUI_SIZE_MD`
-or `CUI_SIZE_LG`. Buttons have no `height` option.
-Match displayed numeric precision to the calculation. For fixed decimals,
-use `ui.text(String.format("Speed %.2f", speed));`. Keep display formatting
-separate from the numeric value. For APIs missing from the guides,
-use `["describe_component",{"name":"slider"}]` or `["lookup",{"query":"layout"}]`.
-For longer work use `["report_activity",{"text":"Checking controls","state":"working"}]`.
-Share only on request.
+For larger projects, design the app around the user's requirements. Use
+`["new","MyApp"]` for a named draft, current source and live guides. Send
+`["build",source,steps]` with the complete x2c program. Both paths allow
+later edits with `build`. Look up a missing API when you need it.
+Skip artwork and custom drawing unless the request needs them.
+
+## Verify and deliver
+
+Send each array as one JSON line in the same session. Read pending
+replies with empty input. Keep the same tab. Opening the URL again
+can disconnect the MCP source and stop the app.
+
+1. Check `running` and `outputCurrent`. View the temporary PNG at
+   `preview` with `view_image`. Check layout and contrast.
+2. Send `["test",steps]` to exercise the requested behavior, including
+   meaningful boundaries. A step is a button label or a pair containing a
+   control ID or label and a value. Use one sequence, for example
+   `[["speed",2.5],"Clear",["speed",4]]`. For repeated actions use
+   `Array(10).fill("Next")`. Check the returned values and disabled states.
+   If a click is unconfirmed, read `["test",[]]` before continuing.
+3. Fix any defect with `["build",source,steps]`. Leave the app in a useful
+   initial state. Keep the tab with `await tab.markDeliverable()` when
+   available. Send `quit` and a newline. Deliver the working app.
+
+For individual APIs use `["describe_component",{"name":"slider"}]` or
+`["lookup",{"query":"layout"}]`. For longer work use
+`["report_activity",{"text":"Checking controls","state":"working"}]`.
 
 ## Existing projects and raw MCP calls
 
