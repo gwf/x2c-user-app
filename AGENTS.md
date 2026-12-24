@@ -7,13 +7,24 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
 
 ## Start immediately
 
-1. Use the computer-use tool (cua_repl). Reuse the requested IDE tab.
-   For a new app, open a clean visible tab in the integrated browser.
-   The first call stands alone.
+1. Reuse the requested IDE tab. For a new app, open the IDE in this
+   chat with the Codex app tool `open_in_codex` first.
 
    ```js
-   let tab = await cua.createBrowserTab("iab", "https://x2c.build/ide/", {visible:true})
+   {target:{type:"browser",url:"https://x2c.build/ide/"},placement:"right"}
    ```
+
+   A background chat can return `queued` and have no browser yet. If the
+   user wants the work shown in this chat, show this chat once with
+   `navigate_to_codex_page` using that result's threadId. Then in cua_repl:
+
+   ```js
+   let tab = await cua.getTab({url:"https://x2c.build/ide/"}, {browser:"iab"})
+   ```
+
+   If the panel tool is absent, use `cua.createBrowserTab("iab",
+   "https://x2c.build/ide/", {visible:true})` instead. Bindings are per
+   chat. Do not search the desktop, change settings or install plugins.
 
 2. If the IDE shows **Connect agent** and access is off, click it in that
    tab. This enables IDE editing and running. Leave OS and device permission
@@ -38,14 +49,31 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    nodeRepl.write(ws)
    ```
 
-3. Immediately create the requested draft with
-   `await ide("create_app", {...target(ws), name:"MyApp"})` using its actual
-   name without .x. For existing work use list_apps and open_app.
-   Preserve other drafts and examples. Read source with `await ide("read_source")`.
-   Use language_guide and ui_guide together. Look up only the APIs needed now.
-4. Build the first useful behavior promptly. Use the draft's actual text for
-   `find` and its target for apply_edit. Pass the returned target to
-   `build_and_run` with `wait:true`. Check the intended file, revision,
+3. Create the requested draft right away. Substitute its actual name
+   without .x. For existing work use list_apps and open_app. Preserve
+   other drafts and examples. Keep each cua_repl call to four or fewer
+   WebMCP operations. Large batches can exhaust the browser's round limit.
+
+   ```js
+   let made = await ide("create_app", {...target(ws), name:"MyApp"})
+   if (made.error) throw Error(made.error)
+   let src = await ide("read_source")
+   nodeRepl.write([src, await ide("language_guide"), await ide("ui_guide")])
+   ```
+
+4. Build the first useful behavior with standard controls before exploring
+   custom drawing or polish. Look up only what that behavior needs.
+   For the new draft, set `code` to your x2c source and run:
+
+   ```js
+   if (src.file !== made.file || src.revision !== made.revision) throw Error("Recheck draft")
+   let edit = await ide("apply_edit", {...target(src),find:src.source,replacement:code})
+   if (!edit.applied) throw Error(JSON.stringify(edit))
+   let run = await ide("build_and_run", {...target(edit),wait:true})
+   nodeRepl.write(run)
+   ```
+
+   For further edits read the current source. Check the intended file, revision,
    running and outputCurrent. If still building, poll instead of restarting.
    Use diagnostics and read_output to fix errors in place.
 
