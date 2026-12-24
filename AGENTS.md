@@ -122,8 +122,14 @@ Pass a writable variable directly to a reference parameter. A dot also
 accesses a field through one pointer level when x2c knows the layout.
 If you reach for `->`, pointer arithmetic or deep nesting, reconsider the
 design. Keep necessary low-level operations at the API boundary.
-For an undo stack, read the last value before calling `history.pop()`.
-For stronger text use `font: CUI_FONT_MEDIUM` or `ui.heading`.
+
+- Use bare icon names, as in `ui.button("Add", icon: plus)`. Quoted
+  names render as words. Use `rotate_ccw` for reset. Check contrast in
+  the preview. A button's `color` changes its foreground.
+- For stronger text use `font: CUI_FONT_MEDIUM` or `ui.heading`.
+- For an undo stack, read the last value before calling `history.pop()`.
+- `Bytes` already names a pointer type in x2c. For a byte count use a
+  64-bit integer with a distinct name such as `ByteCount`.
 
 ## iPhone and device access
 
