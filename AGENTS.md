@@ -50,8 +50,8 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    nodeRepl.write(ws)
    ```
 
-3. Create the requested draft right away. Substitute its actual name
-   without .x. For existing work use list_apps and open_app. Preserve
+3. Aim to have the requested draft open within 30 seconds. Use its actual
+   name without .x. For existing work use list_apps and open_app. Preserve
    other drafts and examples. Keep each cua_repl call to four or fewer
    WebMCP operations, including tests in loops. A large batch can stall
    the browser for five minutes and lose all REPL variables.
@@ -75,8 +75,8 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    nodeRepl.write(run)
    ```
 
-   For further edits read the current source. Check the intended file, revision,
-   running and outputCurrent. If still building, poll instead of restarting.
+   For further edits read the current source. Check the intended file,
+   revision, running and outputCurrent. If still building, poll workspace_status.
    Use diagnostics and read_output to fix errors in place.
 
 ## Stay with the user
@@ -90,11 +90,15 @@ editor and Run controls in **the same visible tab**. Keep the app open
 with `await tab.markDeliverable()`.
 
 Use report_activity for longer work. Exercise the requested behavior with
-inspect_ui and interact or the visible preview. Check the result yourself.
-Continue through the whole request, including polish. A probe, a successful
-build or a progress update is no reason to stop. If one feature is blocked,
-name the missing operation and keep building the independent parts in this
-draft. Use the IDE's built-in Share when requested. Never invent a delivery URL.
+inspect_ui and interact or the visible preview. Check each effect. Keep
+each test small enough for the four-operation budget above.
+
+Continue through the whole request. A probe, a successful build or a
+progress update is no reason to stop. If one feature is blocked, name
+the missing operation and keep building the independent parts in this
+draft. Polish the layout, legibility and feedback. Avoid unrelated features
+and custom rendering when the standard widgets do the job. Use the IDE's
+built-in Share when requested. Never invent a delivery URL.
 
 ## Write x2c
 
@@ -115,19 +119,21 @@ Pass a writable variable directly to a reference parameter. A dot also
 accesses a field through one pointer level when x2c knows the layout.
 If you reach for `->`, pointer arithmetic or deep nesting, reconsider the
 design. Keep necessary low-level operations at the API boundary.
+For an undo stack, read the last value before calling `history.pop()`.
+For stronger text use `font: CUI_FONT_MEDIUM` or `ui.heading`.
 
 ## iPhone and device access
 
 - Use `ui.viewport_size()` and touch-sized controls. Use ui.request_redraw()
   for animation or ui.request_wakeup(seconds) for timed updates. The pane
   can differ from App.open's requested dimensions.
-- For microphone input use `lookup({query:"microphone"})` immediately.
+- For microphone input use `await ide("lookup",{query:"microphone"})`.
   The SDK links SDL2 and omits SDL_audio.h. Use the example's declarations.
   Check changing samples, handle waiting and denial, and release on Stop.
   A running app or a permission prompt alone proves no capture.
 - Device Lab uses a separate browser host for camera, file/photo pickers,
   conditional directory selection, location and motion. These are not
-  general guest imports in the public IDE. Its file test checks metadata.
+  general guest imports in the public IDE. Device Lab checks file metadata.
   Folder selection depends on showDirectoryPicker. Check the live guide.
   The player's Choose build opens a Wasm program. It cannot feed a guest
   user files. My apps saves source. Runtime files are temporary and apps
