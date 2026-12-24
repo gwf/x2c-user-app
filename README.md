@@ -1,12 +1,17 @@
-# x2c WebMCP trial setup
+# Make an app in x2c.build
 
-Use macOS with Python 3, Chrome 150 or later, Node.js with npx, and Codex Desktop. The connector uses a pinned package from the public npm registry.
+Open this project or a normal worktree in Codex Desktop with the integrated
+browser available. Describe your app. For example, “Make a two-player
+scoreboard with undo and reset.”
 
-1. From the project or one of its worktrees, run `python3 .codex/chrome_webmcp.py launch`. To use a development server, add `--url` followed by its full HTTP(S) loopback IDE URL.
-2. In the new Chrome window, select **Connect agent** in the IDE.
-3. Create a Codex worktree from this project and start a fresh session there. If Codex prompts for trust, verify the worktree path.
-4. Ask Codex to verify `workspace_status` before beginning app work.
+Follow the edits and try the result in the [public IDE](https://x2c.build/ide/).
+Ask for changes in the same conversation. **My apps** saves source in
+this browser profile. Use **Share** in Output for the running app and
+**Share source** in the file menu for editable source.
 
-The launcher creates a fresh profile each time. All worktrees of this repository connect to its most recently launched profile. Launch Chrome once for each trial. The connector allowlist limits requests to the selected IDE origin. Chrome profiles, logs, and the npm cache live in the current user’s Application Support directory.
+**Connect agent** allows the agent to read, edit and run programs in this
+IDE. Access is remembered in the browser profile. Use **Disconnect agent**
+to revoke it. A shared source link requires its own connection.
 
-Leave the dedicated window open while working. When finished, close that window only.
+The integrated browser needs no project MCP server. The dedicated Chrome
+launcher and example configuration in `.codex/` are inactive by default.

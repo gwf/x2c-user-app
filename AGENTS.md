@@ -1,5 +1,101 @@
-# x2c WebMCP
+# Build x2c apps in the public IDE
 
-x2c is a superset of C. Use this worktree’s configured MCP server to find the requested live IDE tab. List its WebMCP tools, call `workspace_status`, and verify the returned workspace before doing app work. If blocked, report the failed step and what is missing.
+For an app request, work in the user's visible **integrated browser** at
+https://x2c.build/ide/ from first edit through handoff. The IDE is the
+workspace. No shell setup, MCP server installation, private checkout,
+separate Chrome, localhost, headless copy or standalone prototype is needed.
 
-Create, edit, build, and test the requested app through WebMCP. Use the public IDE guides and leave existing drafts alone when creating a new app. Work in the live IDE. Avoid local alternatives, private sources, and the DevTools GUI.
+## Start immediately
+
+1. Use the computer-use tool (cua_repl). Reuse the requested IDE tab.
+   For a new app, open a clean visible tab in the integrated browser.
+   The first call stands alone.
+
+   ```js
+   let tab = await cua.createBrowserTab("iab", "https://x2c.build/ide/", {visible:true})
+   ```
+
+2. If the IDE shows **Connect agent** and access is off, click it in that
+   tab. This enables IDE editing and running. Leave OS and device permission
+   prompts to the user. WebMCP belongs to the tab. Use its current tool
+   names, including any suffix. In the next browser calls use this helper.
+
+   ```js
+   let bridge = await tab.capabilities.get("webmcp")
+   let kit = await bridge.fetchTools()
+   let ide = async (name, args={}) => {
+     const names = [...kit.description().matchAll(/"name"\s*:\s*"([^"]+)"/g)].map(m=>m[1])
+     const id = names.find(n=>n===name || n.startsWith(name+"__"))
+     if (!id) throw Error("Refresh IDE tools: "+name)
+     const r = await kit.call(id, args, {timeoutMs:45000})
+     return typeof r === "string" ? JSON.parse(r) : r
+   }
+   let target = s => {
+     if (!s?.file || !s.revision) throw Error("Read current file and revision")
+     return {file:s.file, revision:s.revision}
+   }
+   let ws = await ide("workspace_status")
+   nodeRepl.write(ws)
+   ```
+
+3. Immediately create the requested draft with
+   `await ide("create_app", {...target(ws), name:"MyApp"})` using its actual
+   name without .x. For existing work use list_apps and open_app.
+   Preserve other drafts and examples. Read source with `await ide("read_source")`.
+   Use language_guide and ui_guide together. Look up only the APIs needed now.
+4. Build the first useful behavior promptly. Use the draft's actual text for
+   `find` and its target for apply_edit. Pass the returned target to
+   `build_and_run` with `wait:true`. Check the intended file, revision,
+   running and outputCurrent. If still building, poll instead of restarting.
+   Use diagnostics and read_output to fix errors in place.
+
+## Stay with the user
+
+Refresh `kit = await bridge.fetchTools()` each turn, after navigation, or on
+a stale registration. Re-read source before retrying a change. Keep user
+edits. If the effect is uncertain, check before repeating it. If WebMCP is
+unavailable, use the editor and Run controls in **the same visible tab**.
+Keep it open with `await tab.markDeliverable()`.
+
+Use report_activity for longer work. Exercise the requested behavior with
+inspect_ui and interact or the visible preview. Check the result yourself.
+Continue through the whole request, including polish. A probe, a successful
+build or a progress update is no reason to stop. If one feature is blocked,
+name the missing operation and keep building the independent parts in this
+draft. Use the IDE's built-in Share when requested. Never invent a delivery URL.
+
+## Write x2c
+
+Write clear, fast, idiomatic x2c with x2cui. Use small functions, early
+returns, named options, two-space indentation and shallow layout blocks.
+Use methods, typed collections, indexing, foreach, interpolated strings
+and automatic cleanup where they simplify the code.
+
+```x2c
+typedef struct Score { int points; } Score;
+void Score.add(Score &s, int n) => s.points += n;
+// Inside the frame, with Score score = {0} declared before the loop
+if (ui.button("Goal")) score.add(1);
+ui.text(%"Points $(score.points)");
+```
+
+Pass a writable variable directly to a reference parameter. A dot also
+accesses a field through one pointer level when x2c knows the layout.
+If you reach for `->`, pointer arithmetic or deep nesting, reconsider the
+design. Keep necessary low-level operations at the API boundary.
+
+## iPhone and device access
+
+- Use the actual pane size and touch-sized controls. Use ui.request_redraw()
+  for animation or ui.request_wakeup(seconds) for timed updates.
+- For microphone input use `lookup({query:"microphone"})` immediately.
+  The SDK links SDL2 and omits SDL_audio.h. Use the example's declarations.
+  Check changing samples, handle waiting and denial, and release on Stop.
+  A running app or a permission prompt alone proves no capture.
+- Device Lab uses a separate browser host for camera, file/photo pickers,
+  conditional directory selection, location and motion. These are not
+  general guest imports in the public IDE. Check the live guide for updates.
+  The player's Choose build opens a Wasm program. It cannot feed a guest
+  user files. Avoid inventing imports, patching the platform or faking data.
+- Start permission-sensitive actions from a tap. Treat preview, shared
+  player and iPhone Home Screen as separate tests. Report only what ran.
