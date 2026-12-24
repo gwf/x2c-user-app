@@ -7,9 +7,11 @@ debugging port or separate prototype is needed.
 
 ## Start immediately
 
-1. Discover `webmcp_list_sources` on x2c-ide. If available, list sources
-   before opening a new tab. This identifies tabs that belong to other
-   sessions. Reuse a tab the user specified.
+1. Combine source discovery and opening the IDE in one call when possible.
+   Call `webmcp_list_sources` before opening a new tab if available.
+   In Codex look for `tools.mcp__x2c_ide__webmcp_list_sources`.
+   Keep the existing source IDs so you can exclude other sessions.
+   Reuse a tab the user specified.
 2. For a new app open the public IDE in the integrated browser. In Codex
    use `open_in_codex` with
    `{target:{type:"browser",url:"https://x2c.build/ide/"},placement:"right"}`.
@@ -21,8 +23,8 @@ debugging port or separate prototype is needed.
 3. If access is off in the requested IDE, select **Connect agent** for
    this task. Leave browser, local network and device permissions to the
    user. Shared source links need separate approval.
-4. Call `webmcp_list_sources` again. Match the new or requested IDE source
-   by origin and source ID. The relay can report the same URL for every
+4. Once the IDE is ready, call `webmcp_list_sources` again. Match the new
+   or requested source by origin and ID. The relay can report the same URL for every
    tab. If several sources appeared, use direct WebMCP in your tab.
    Call `webmcp_list_tools` and keep only names whose `sources` match
    that `sourceId`, including suffixes. Use direct MCP tools or the stable
@@ -30,7 +32,7 @@ debugging port or separate prototype is needed.
    `{"name":"workspace_status","arguments":{}}`. Read structuredContent or
    parse JSON text before using file and revision. If a tab joins or
    disconnects, refresh the names. Never guess among multiple sources.
-5. If MCP cannot identify or reach this tab promptly, use direct WebMCP
+5. If MCP cannot reach the right tab, skip repeated polling. Use direct WebMCP
    in **that same tab** below. Avoid installing anything, changing settings,
    searching the desktop or opening a different browser. If the IDE shows
    **Update ready**, check which tools this tab offers. Keep other tabs open.
@@ -67,7 +69,8 @@ custom drawing when standard widgets do the job.
 
 ## Direct WebMCP fallback in Codex
 
-In cua_repl bind the intended tab first, for example
+In cua_repl, bind the intended tab and fetch its tools in one call.
+If this session has one matching tab, use
 `let tab = await cua.getTab({url:"https://x2c.build/ide/"},{browser:"iab"})`.
 Limit each cua_repl call to four WebMCP operations, including loops.
 Larger batches can stall the browser and lose the REPL state.
