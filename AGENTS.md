@@ -71,18 +71,21 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    if (src.file !== made.file || src.revision !== made.revision) throw Error("Recheck draft")
    let edit = await ide("apply_edit", {...target(src),find:src.source,replacement:code})
    if (!edit.applied) throw Error(JSON.stringify(edit))
-   let run = await ide("build_and_run", {...target(edit),wait:true})
+   let run = await ide("build_and_run", {...target(edit),wait:true,timeoutMs:5000})
    nodeRepl.write(run)
    ```
 
-   For further edits read the current source. Check the intended file,
-   revision, running and outputCurrent. If still building, poll workspace_status.
-   Use diagnostics and read_output to fix errors in place.
+   A slow build can outlast the browser call. On timedOut, a transport
+   error or a pending build, poll workspace_status. Never restart blindly.
+   Check the intended file, revision, running and outputCurrent. Use
+   diagnostics and read_output to fix errors in place. Read the current
+   source for further edits.
 
 ## Stay with the user
 
-Refresh `page.kit = await bridge.fetchTools()` each turn, after navigation
-or on a stale registration. Update the property so the helper sees it.
+Refresh `page.kit = await bridge.fetchTools()` each turn, after a launch
+or navigation, and on a stale registration. Update the property so the
+helper sees it.
 If the REPL resets, bind the same tab and recreate the helper. Re-read
 source before retrying a change. Keep user edits. If the effect is
 uncertain, check before repeating it. If WebMCP is unavailable, use the
