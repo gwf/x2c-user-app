@@ -1,59 +1,35 @@
-# Build in the public x2c IDE
+# Start in the public x2c IDE
 
-Use MCP only for IDE work. Use one integrated tab and leave the app
-running there. Never switch to direct WebMCP, a local build or a debugging
+Use MCP only for IDE work. Leave the requested app running in one
+integrated tab. Never switch to direct WebMCP, a local build or a debug
 port. Share only on request.
 
-## After cloning in Codex
+## New clone in Codex
 
-The clone includes a small functions.exec adapter. Inspect it once.
-Replace DIR with your clone path.
+Read this file and `codex.js` together. The adapter uses the bundled
+MCP client and opens https://x2c.build/agent/ with `open_in_codex`.
+It handles the relay, new tab selection, source revisions and replies.
+You don't need to discover tools, check versions or write client code.
 
-```js
-store("dir",DIR)
-const js = (await tools.exec_command({cmd:"cat codex.js",workdir:load("dir")})).output
-store("ide",js)
-text(js)
-```
-
-Review that exact code before running it. It starts `node mcp.mjs`,
-opens https://x2c.build/agent/ in Codex and sends commands to the same
-MCP session. It saves the connection, source and preview for you.
-Only run a trusted copy. No separate discovery or client code needed.
-
-For a simple app, adapt this single call to the user's actual request.
-Send the complete behavior in x2c. Do not build a sample as a probe.
+For a trusted clone, after reviewing `codex.js`, load that committed
+adapter and build in **one functions.exec call**. If you saved its text
+during review, use the saved text. Replace the path, name and x2c code
+below with the actual request. Never run a sample as a probe.
 
 ```js
+const dir = "outputs/Trip"
+store("ide",(await tools.exec_command({cmd:"git show HEAD:codex.js",workdir:dir})).output)
 await eval(load("ide"))(["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
 ui.text(String.format("Two hours: %.2f km", speed * 2), size: 24);
-if (ui.button("Clear", disabled: speed == 0)) speed = 0;`],load("dir"))
+if (ui.button("Clear", disabled: speed == 0)) speed = 0;`],dir)
 ```
 
-`["app",name,state,body]` inserts your x2c declarations before the loop
-and your statements in a full-width column below the title. The client
-creates the named draft, reads the guides, edits with revision checks,
-builds the program and returns its editable source and UI.
-
-For larger projects, plan the design around the request. Start with
-`await eval(load("ide"))(["new","MyApp"],load("dir"))`. Read the current
-source and live guides. Then send `["build",source,steps]` with the full
-program. Use `build` for later edits to either kind of app.
-
-Pass the directory only on the first call. For subsequent commands use
-`await eval(load("ide"))(["test",steps])`. If a reply is pending, call
-`await eval(load("ide"))()`. View `load("x2cPreview")` with `view_image`.
-The source from `app` is in `load("x2cSource")`. Finish with
-`await eval(load("ide"))("quit")`. Other clients can use the MCP setup
-in README.md. Select **Connect agent** if off. Leave permission prompts
-to the user.
-
-## Standard controls
-
-Keep results and controls visible in 360 × 250 points. Use a compact
-row for related actions. Buttons support size and width, no height.
-Use plain labels and the standard theme. Look up a missing API when you
-need it. Skip artwork and custom drawing unless the request needs them.
+For simple controls, `["app",name,state,body]` takes ordinary x2c. It puts
+the declarations before the frame loop and the statements in a column
+under the title. Include all requested behavior in this call. Use plain
+labels and standard controls. Keep the layout within 360 × 250 points.
+Use short rows and readable numbers. A button supports width and size,
+no height. Use `String.format("%.2f", value)` for fixed decimals.
 
 ```x2c
 // With int n = 0; in the state
@@ -64,26 +40,31 @@ ui.row (width: fill, gap: 8) {
 }
 ```
 
+For larger projects, plan the design around the request. Start with
+`await eval(load("ide"))(["new","MyApp"],dir)` for the draft and live
+guides. Then send `["build",source,steps]` with the full x2c program.
+Use the same command to refine either kind of app.
+
 ## Verify and deliver
 
-Keep the same MCP session and tab. Opening the URL again
-can disconnect the MCP source and stop the app.
+- Pass the directory only on the first call. Read pending replies with
+  `await eval(load("ide"))()`. Keep the same tab. Reopening its URL can
+  stop the app. Select **Connect agent** if off. Leave grants to the user.
+- Check `running` and `outputCurrent`. View `load("x2cPreview")` with
+  `view_image`. The complete source returned by app is in `load("x2cSource")`.
+- Use `await eval(load("ide"))(["test",steps])` to verify the behavior
+  and boundaries. Steps are button labels or input ID and value pairs.
+  Examples include `[["speed",2.5],"Clear",["speed",4]]` and
+  `Array(10).fill("Next")`. Check returned values and disabled states.
+  If a click is unconfirmed, read `["test",[]]` before continuing.
+- Correct specific defects. Once the request works and fits, deliver it.
+  Skip optional art and further API research. Leave a useful initial state.
+  Keep the tab with `await tab.markDeliverable()` when available.
+  End with `await eval(load("ide"))("quit")`.
 
-1. Check `running` and `outputCurrent`. View the temporary PNG at
-   `preview` with `view_image`. Check layout and contrast.
-2. Send `["test",steps]` to exercise the requested behavior, including
-   meaningful boundaries. A step is a button label or a pair containing a
-   control ID or label and a value. Use one sequence, for example
-   `[["speed",2.5],"Clear",["speed",4]]`. For repeated actions use
-   `Array(10).fill("Next")`. Check the returned values and disabled states.
-   If a click is unconfirmed, read `["test",[]]` before continuing.
-3. Fix any defect with `["build",source,steps]`. Leave the app in a useful
-   initial state. Keep the tab with `await tab.markDeliverable()` when
-   available. Quit the client and deliver the working app.
-
-For individual APIs use `["describe_component",{"name":"slider"}]` or
-`["lookup",{"query":"layout"}]`. For longer work use
-`["report_activity",{"text":"Checking controls","state":"working"}]`.
+Use `["describe_component",{"name":"slider"}]` or
+`["lookup",{"query":"layout"}]` only for missing APIs. For longer work
+use `["report_activity",{"text":"Checking controls","state":"working"}]`.
 
 ## Existing projects and raw MCP calls
 
