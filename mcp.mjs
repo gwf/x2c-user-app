@@ -1,6 +1,7 @@
 // For a clone made inside an already-running agent session. Start the same
 // MCP server as a client that loaded .mcp.json at startup. Keep it alive
 // between commands so it can own the relay when this is the first client.
+import {drafts} from './draft.mjs';
 import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
@@ -40,12 +41,23 @@ const sources = async () => (await call('webmcp_list_sources')).sources.filter(
   s => s.origin === 'https://x2c.build' && s.url === 'https://x2c.build/agent/');
 const print = value => console.log(JSON.stringify(value));
 
+let sourceId = process.argv[2];
+async function ide(name, args = {}, schema = false) {
+  const {tools} = await call('webmcp_list_tools');
+  // In shared relay mode even originalName can contain the tab suffix.
+  const tool = tools.find(t => t.sources.length === 1 && t.sources[0].sourceId === sourceId &&
+    (t.name === name || t.name === name + '_' + t.sources[0].tabId.slice(0, 4)));
+  if (!tool) throw Error('No ' + name + ' on the selected MCP source. Check the tab.');
+  if (schema) return {description:tool.description, inputSchema:tool.inputSchema};
+  return call('webmcp_call_tool', {name:tool.name, arguments:args});
+}
+const session = drafts(ide);
+
 try {
   await request('initialize', {protocolVersion:'2025-11-25', capabilities:{},
     clientInfo:{name:'x2c-user-app', version:'1'}});
   send({method:'notifications/initialized'});
   const before = new Set((await sources()).map(s => s.sourceId));
-  let sourceId = process.argv[2];
   if (sourceId && !before.has(sourceId)) throw Error('That IDE source is no longer connected.');
   async function select() {
     for (let i = 0; i < 60; i++) {
@@ -63,19 +75,16 @@ try {
   for await (const line of input) {
     if (line === 'quit') break;
     try {
-      const [command, args = {}] = JSON.parse(line);
+      const [command, args = command === 'test' ? [] : {}, steps] = JSON.parse(line);
       const name = command === 'schema' ? args : command;
       if (!sourceId) {
         sourceId = await select();
         print({sourceId});
       }
-      const {tools} = await call('webmcp_list_tools');
-      // In shared relay mode even originalName can contain the tab suffix.
-      const tool = tools.find(t => t.sources.length === 1 && t.sources[0].sourceId === sourceId &&
-        (t.name === name || t.name === name + '_' + t.sources[0].tabId.slice(0, 4)));
-      if (!tool) throw Error('No ' + name + ' on the selected MCP source. Check the tab.');
-      if (command === 'schema') print({description:tool.description, inputSchema:tool.inputSchema});
-      else print(await call('webmcp_call_tool', {name:tool.name, arguments:args}));
+      if (command === 'new') print(await session.create(args));
+      else if (command === 'build') print(await session.build(args, steps));
+      else if (command === 'test') print(await session.test(args));
+      else print(await ide(name, args, command === 'schema'));
     } catch (error) {
       print({error:error.message});
     }
@@ -83,5 +92,6 @@ try {
   input.close();
 } finally {
   if (process.stdin.isTTY) process.stdin.setRawMode(false);
+  session.close();
   server.stdin.end();
 }

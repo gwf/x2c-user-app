@@ -27,6 +27,21 @@ have already loaded the MCP configuration. The agent can run
 client reads the same server entry and calls the relay over MCP on
 standard input and output. It needs no additional packages.
 
+For a new app, the bundled client groups the IDE calls into three commands.
+
+| Command | Result |
+| --- | --- |
+| `["new","MyApp"]` | A new draft in the newly connected tab, its source and the IDE guides |
+| `["build",source,steps]` | A guarded edit, a build, and the observed results of the steps |
+| `["test",steps]` | Another sequence of interactions with the running revision |
+
+Send JSON arrays one per line. Use a button label for a press and a
+label or ID paired with a value for an input change. Each result shows
+the controls and text after the action. Check those against what you
+expected. The preview image is temporary. Send `quit` to end the client.
+The app stays open. See [AGENTS.md](AGENTS.md) for examples and individual
+MCP calls.
+
 Review the project before trusting its configuration. Select **Connect
 agent** in the IDE if access is off. Your browser may ask for local network
 access. The IDE remembers the grant. Shared source links require a new grant.

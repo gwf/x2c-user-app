@@ -1,87 +1,95 @@
-# Build apps in the public x2c IDE
+# Build in the public x2c IDE
 
-Use **MCP** for all IDE operations. Open https://x2c.build/agent/ in the
-integrated browser and leave the app running there. This is the public IDE
-outside the offline cache. Do not switch to direct WebMCP, a local build,
-a debugging port or a separate browser.
+Use **MCP only** for IDE operations. Work in one visible integrated tab at
+https://x2c.build/agent/ and leave the requested app running there.
+Use the browser for opening the tab, Connect agent and handoff. Never
+switch to direct WebMCP, local builds or a debugging port.
 
-## Start immediately
+## New app from a clone made in this chat
 
-1. Start the relay **before** opening the IDE. Take one of these paths.
-
-   - If the project MCP server is available, call `webmcp_list_sources`
-     on `x2c-ide` and keep the existing source IDs. In Codex look for
-     `tools.mcp__x2c_ide__webmcp_list_sources`.
-   - **Cloned during this chat?** If the MCP tools are absent, run
-     `node mcp.mjs` in the clone with `tty:true` and `yield_time_ms:1000`.
-     Keep its session ID. Wait for `"ready":true`. This bundled MCP client
-     starts the same server from .mcp.json. No install or restart is needed.
-
-2. For a new app open the IDE once. In Codex use `open_in_codex` with
+1. In the clone start `node mcp.mjs` with `tty:true, yield_time_ms:1000`.
+   Keep its session ID. Wait for `"ready":true` before opening the tab.
+   This is the bundled MCP client. Use its commands below directly.
+2. In Codex call `open_in_codex` with
    `{target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"}`.
-   If queued, show this chat once with `navigate_to_codex_page` using
-   the returned threadId. If the panel tool is absent, use
+   If queued, call `navigate_to_codex_page` with the returned threadId.
+   Do both in one tool call. If the panel tool is absent, use
    `cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
-   In a client without an integrated browser, open the public IDE with
-   `webmcp_open_page` if appropriate. Preserve other sessions and tabs.
-3. If access is off, select **Connect agent** in this tab for the task.
-   Leave browser permission prompts to the user. Shared source links need
-   separate approval. **Agent access on** alone does not prove connectivity.
-4. Read `workspace_status` over MCP. Use the current file and revision to
-   create the named draft immediately.
+   Select **Connect agent** if off. Leave permission prompts to the user.
+3. Send `["new","MyApp"]` with the requested name. It binds the new
+   source ID, creates a named draft and returns the source and live guides.
+   No separate setup, guide calls or client code needed.
+4. Send `["build",code,steps]` with the **complete x2c source string** and
+   a short sequence of actions. This edits only the new draft, builds the
+   edited revision, runs it and reads back the UI after each action.
+   It returns a temporary PNG path in `preview`. View it with `view_image`.
+5. Check `running`, `outputCurrent`, the actual values and layout. If needed
+   fix the specific defect with another build. Use `["test",steps]` for
+   more checks without rebuilding. Do not retry unconfirmed actions blindly.
+   Leave the app at a useful initial state. Keep the tab with
+   `await tab.markDeliverable()` when available. Send `quit` and a newline.
 
-   - With the configured server, poll `webmcp_list_sources` briefly for
-     the new source at the exact URL with tools. For an existing session
-     use the source you already identified. Match `webmcp_list_tools`
-     entries by `sources[0].sourceId`. Pass the exact advertised name,
-     including any suffix, to `webmcp_call_tool` with `arguments`.
-     Refresh names when tabs change. Never guess among sources.
-   - With `node mcp.mjs`, send one JSON array per line to the same session.
-     It selects the new source, prints its ID and handles suffixes.
-     For example, use `write_stdin` with
-     `chars:JSON.stringify(["workspace_status",{}])+"\n"`.
-     Next send `["create_app",{"file":"…","revision":"…","name":"MyApp"}]`
-     with actual values. Use JSON.stringify for edits too. Read until a
-     complete reply arrives. To check a tool's arguments, send
-     `["schema","interact"]` with the desired tool name.
-     Keep the printed source ID. To resume that
-     tab later, run `node mcp.mjs SOURCE_ID`. Send `quit` and a newline
-     after verification.
+Send each array with `write_stdin` in that same session. In functions.exec:
 
-If the tab stays missing, check access in that tab and the MCP error.
-Report any permission the user needs to grant. Keep the same connection
-and draft throughout the task.
+```js
+text((await tools.write_stdin({session_id:ID, chars:JSON.stringify(["new","MyApp"])+"\n", yield_time_ms:1200})).output)
+```
 
-## Build and verify
+Use about 4000 ms for a build. If the reply is pending, read the same
+session with empty input. A step is a button label or a pair of control
+ID/label and value. Examples of step arrays include `["Next","Clear"]`
+and `[["speed",2.5],["speed",1]]`. For repeated actions pass
+`Array(10).fill("Next")` as steps in one request. Use a short sequence
+that exercises the requested behavior, including meaningful boundaries.
+Check expectations against the returned text and controls. Avoid repeating
+a full test after it passes.
 
-Aim to open the named draft within 30 seconds. Read structuredContent
-or parse JSON text. Keep each response's exact file and revision.
+## First build
 
-1. Read workspace_status. For a new draft call create_app with file,
-   revision and name without .x. For existing work use list_apps and
-   open_app. Preserve other drafts and examples.
-2. Read the selected draft with read_source. Check language_guide and
-   ui_guide. Look up only what the requested behavior needs.
-3. Build useful behavior with standard controls first. Call apply_edit
-   with the current file, revision, a unique find string and replacement.
-   For a newly created draft verify its identity and use its exact source
-   as find. Verify applied. If unsaved, preserve the in-memory edit.
-4. Call build_and_run with the **edited** file and revision, wait:true
-   and timeoutMs:5000. On a timeout or pending build poll workspace_status.
-   Check running and outputCurrent for the intended revision. Use
-   diagnostics and read_output to fix failures in place. Check the effect
-   before retrying any edit or action. Preserve the user's changes.
-5. For longer work use `report_activity` with `{"text":"Checking controls","state":"working"}`.
-   Use `done` when finished. Use inspect_ui and interact
-   to exercise each requested behavior through MCP. Verify
-   the effects. Leave the app running. In Codex keep the tab with
-   `await tab.markDeliverable()` when available. Use Share only when asked.
+For a small app, write the complete behavior in the first build. Use
+the returned frame example. Choose a clean, compact layout with standard
+controls and clear hierarchy. Keep the primary actions and output visible
+in a 360 × 250 point pane. A requested window height does not set the
+actual preview size. Add space when the viewport allows. Avoid decorative
+work that displaces the controls. Once the app fits and the requested
+behavior works, deliver it. Do not stop at a plan or a probe.
 
-Continue through the whole request. A probe, a successful build or a
-progress update is no reason to stop. If one feature is blocked, name
-the missing operation and finish the independent parts in this draft.
-Polish layout, legibility and feedback. Avoid unrelated features and
-custom drawing when standard widgets do the job.
+```x2c
+// Declare double speed = 1; and int n = 0; before the frame loop.
+ui.column (width: fill, pad: 12, gap: 8) {
+  ui.text(%"Step $n", size: 24, font: CUI_FONT_MEDIUM);
+  ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
+  ui.row (width: fill, gap: 8) {
+    if (ui.button("Next", variant: primary, width: fill)) n++;
+    if (ui.button("Clear", disabled: !n)) n = 0;
+  }
+}
+```
+
+Match displayed numeric precision to the calculation. Use a bare icon
+name or a plain label. Only look up APIs missing from the guides.
+Use `["describe_component",{"name":"slider"}]` or `["lookup",{"query":"layout"}]`.
+For longer work use `["report_activity",{"text":"Checking controls","state":"working"}]`.
+Share only on request.
+
+## Existing projects and raw MCP calls
+
+If the client already loaded the project MCP server, use it directly.
+Call `webmcp_list_sources` before opening the tab and again after it loads.
+Match the new or previously identified source by URL and source ID.
+Use `webmcp_list_tools` and pass the exact name for that source, including
+suffixes, to `webmcp_call_tool` with `arguments`. Never guess among tabs.
+The bundled client also accepts `["tool_name",args]` and `["schema","interact"]`.
+To reconnect use `node mcp.mjs SOURCE_ID` with the saved ID.
+
+Read workspace_status. Use create_app for new drafts or list_apps and
+open_app to resume. Read source and guides. Use apply_edit with the exact
+file, revision and a unique find string. Check applied and unsaved. Pass
+the edited revision to build_and_run with wait:true and timeoutMs:5000.
+Poll workspace_status if building. Check diagnostics and read_output on
+failure. Use inspect_ui and interact to exercise the current build.
+Protect user changes. If one feature is blocked, finish the independent
+parts and identify the missing operation.
 
 ## Write x2c
 
