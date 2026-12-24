@@ -22,15 +22,18 @@ debugging port or separate prototype is needed.
    this task. Leave browser, local network and device permissions to the
    user. Shared source links need separate approval.
 4. Call `webmcp_list_sources` again. Match the new or requested IDE source
-   by origin, URL and source ID. Call `webmcp_list_tools` and keep the names
-   for that source, including suffixes. Use direct MCP tools or the stable
+   by origin and source ID. The relay can report the same URL for every
+   tab. If several sources appeared, use direct WebMCP in your tab.
+   Call `webmcp_list_tools` and keep only names whose `sources` match
+   that `sourceId`, including suffixes. Use direct MCP tools or the stable
    dispatcher `webmcp_call_tool`. For a single tab the first call is
    `{"name":"workspace_status","arguments":{}}`. Read structuredContent or
    parse JSON text before using file and revision. If a tab joins or
    disconnects, refresh the names. Never guess among multiple sources.
 5. If MCP cannot identify or reach this tab promptly, use direct WebMCP
    in **that same tab** below. Avoid installing anything, changing settings,
-   searching the desktop or opening a different browser.
+   searching the desktop or opening a different browser. If the IDE shows
+   **Update ready**, check which tools this tab offers. Keep other tabs open.
 
 ## Build and verify
 

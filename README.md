@@ -7,6 +7,11 @@ The agent edits, runs and tests your program in the visible
 [public IDE](https://x2c.build/ide/). **My apps** saves source in that
 browser profile. A Git clone contains the starter, not your browser drafts.
 
+```sh
+git clone https://github.com/gwf/x2c-user-app.git
+cd x2c-user-app
+```
+
 ## Connect over MCP
 
 Use Node.js 22 or later. Open the project in a client that reads
@@ -24,6 +29,10 @@ The relay listens on loopback port 9444 and accepts the x2c.build browser
 origin. It has no password. Other local programs can use connected tools.
 Use **Disconnect agent** to revoke access. Direct WebMCP in the integrated
 browser also works without the relay.
+
+If **Update ready** appears, the open IDE can still run an older version.
+Save your drafts and finish active sessions before closing all IDE windows.
+Reopen the IDE to load the update.
 
 ## Keep working
 
