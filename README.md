@@ -27,6 +27,10 @@ have already loaded the MCP configuration. The agent can run
 client reads the same server entry and calls the relay over MCP on
 standard input and output. It needs no additional packages.
 
+The optional [Codex adapter](codex.js) opens the integrated tab and
+keeps the MCP client session for subsequent commands. Review the adapter
+before using it in functions.exec. It runs with the agent's tool access.
+
 The bundled client groups the IDE calls into these commands.
 
 | Command | Result |

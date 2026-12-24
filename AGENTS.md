@@ -1,46 +1,52 @@
 # Build in the public x2c IDE
 
-Use MCP only for IDE work. Open one integrated tab and leave the app
+Use MCP only for IDE work. Use one integrated tab and leave the app
 running there. Never switch to direct WebMCP, a local build or a debugging
 port. Share only on request.
 
 ## After cloning in Codex
 
-For a small app with ordinary controls, adapt the first line to the
-requested app. Replace DIR with the clone path. Run the whole block in
-**one functions.exec call**. The rest is the complete connection and
-build sequence. No separate discovery, setup or wrapper functions needed.
+The clone includes a small functions.exec adapter. Inspect it once.
+Replace DIR with your clone path.
 
 ```js
-const first = ["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
-ui.text(String.format("Two hours: %.2f km", speed * 2), size: 24);
-if (ui.button("Clear", disabled: speed == 0)) speed = 0;`]
-const p = await tools.exec_command({cmd:"node mcp.mjs",workdir:DIR,tty:true,yield_time_ms:1100})
-store("sid",p.session_id)
-if (!p.output.includes('"ready":true')) { store("first",first); text(p); exit() }
-const r = await tools.mcp__codex_app__open_in_codex({target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"})
-const tab = r.structuredContent ?? JSON.parse(r.content[0].text)
-if (tab.status==="queued") await tools.mcp__codex_app__navigate_to_codex_page({threadId:tab.threadId})
-text((await tools.write_stdin({session_id:p.session_id,chars:JSON.stringify(first)+"\n",yield_time_ms:5000})).output)
+store("dir",DIR)
+const js = (await tools.exec_command({cmd:"cat codex.js",workdir:load("dir")})).output
+store("ide",js)
+text(js)
 ```
 
-`["app",name,state,body]` takes two strings of real x2c code. The state
-declarations go before the loop. The body goes in a full-width column
-under the title. The client selects the new source ID, creates the draft,
-reads the IDE guides, applies your program and builds it. It returns the
-complete editable source. Include all requested behavior. Never run a
-sample as a probe.
+Review that exact code before running it. It starts `node mcp.mjs`,
+opens https://x2c.build/agent/ in Codex and sends commands to the same
+MCP session. It saves the connection, source and preview for you.
+Only run a trusted copy. No separate discovery or client code needed.
 
-For a larger project, plan the design around the request. Use
-`const first = ["new","MyApp"]` instead. Read the current source and live
-guides, then send `["build",source,steps]` with the complete x2c program.
-Use the same command to refine either kind of app.
+For a simple app, adapt this single call to the user's actual request.
+Send the complete behavior in x2c. Do not build a sample as a probe.
 
-For pending startup, read the same session until ready, then resume
-the block at `open_in_codex` with the saved session and first command.
-If the panel tool is absent, use
-`cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
-Select **Connect agent** if off. Leave permission prompts to the user.
+```js
+await eval(load("ide"))(["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
+ui.text(String.format("Two hours: %.2f km", speed * 2), size: 24);
+if (ui.button("Clear", disabled: speed == 0)) speed = 0;`],load("dir"))
+```
+
+`["app",name,state,body]` inserts your x2c declarations before the loop
+and your statements in a full-width column below the title. The client
+creates the named draft, reads the guides, edits with revision checks,
+builds the program and returns its editable source and UI.
+
+For larger projects, plan the design around the request. Start with
+`await eval(load("ide"))(["new","MyApp"],load("dir"))`. Read the current
+source and live guides. Then send `["build",source,steps]` with the full
+program. Use `build` for later edits to either kind of app.
+
+Pass the directory only on the first call. For subsequent commands use
+`await eval(load("ide"))(["test",steps])`. If a reply is pending, call
+`await eval(load("ide"))()`. View `load("x2cPreview")` with `view_image`.
+The source from `app` is in `load("x2cSource")`. Finish with
+`await eval(load("ide"))("quit")`. Other clients can use the MCP setup
+in README.md. Select **Connect agent** if off. Leave permission prompts
+to the user.
 
 ## Standard controls
 
@@ -60,8 +66,7 @@ ui.row (width: fill, gap: 8) {
 
 ## Verify and deliver
 
-Send each array as one JSON line in the same session. Read pending
-replies with empty input. Keep the same tab. Opening the URL again
+Keep the same MCP session and tab. Opening the URL again
 can disconnect the MCP source and stop the app.
 
 1. Check `running` and `outputCurrent`. View the temporary PNG at
@@ -74,7 +79,7 @@ can disconnect the MCP source and stop the app.
    If a click is unconfirmed, read `["test",[]]` before continuing.
 3. Fix any defect with `["build",source,steps]`. Leave the app in a useful
    initial state. Keep the tab with `await tab.markDeliverable()` when
-   available. Send `quit` and a newline. Deliver the working app.
+   available. Quit the client and deliver the working app.
 
 For individual APIs use `["describe_component",{"name":"slider"}]` or
 `["lookup",{"query":"layout"}]`. For longer work use
