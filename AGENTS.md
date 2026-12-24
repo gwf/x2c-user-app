@@ -1,46 +1,59 @@
 # Build apps in the public x2c IDE
 
-Use https://x2c.build/ide/ as the visible workspace from first edit through
-handoff. Prefer the project's **x2c-ide MCP** connection. It forwards the
-page's WebMCP tools. Work in one tab. No local project build, extra browser,
-debugging port or separate prototype is needed.
+Use **MCP** for all IDE operations. Open https://x2c.build/agent/ in the
+integrated browser and leave the app running there. This is the public IDE
+outside the offline cache. Do not switch to direct WebMCP, a local build,
+a debugging port or a separate browser.
 
 ## Start immediately
 
-1. Combine source discovery and opening the IDE in one call when possible.
-   Call `webmcp_list_sources` before opening a new tab if available.
-   In Codex look for `tools.mcp__x2c_ide__webmcp_list_sources`.
-   Keep the existing source IDs so you can exclude other sessions.
-   Reuse a tab the user specified.
-2. For a new app open the public IDE in the integrated browser. In Codex
-   use `open_in_codex` with
-   `{target:{type:"browser",url:"https://x2c.build/ide/"},placement:"right"}`.
-   If queued and the user wants the app shown here, show this chat once
-   with `navigate_to_codex_page` using the returned threadId. If the panel
-   tool is absent, use `cua.createBrowserTab("iab","https://x2c.build/ide/",{visible:true})`.
-   In a client without an integrated browser use the user's visible IDE or
-   open it with `webmcp_open_page` if appropriate.
-3. If access is off in the requested IDE, select **Connect agent** for
-   this task. Leave browser, local network and device permissions to the
-   user. Shared source links need separate approval.
-4. Once the IDE is ready, call `webmcp_list_sources` again. Match the new
-   or requested source by origin and ID. The relay can report the same URL for every
-   tab. If several sources appeared, use direct WebMCP in your tab.
-   Call `webmcp_list_tools` and keep only names whose `sources` match
-   that `sourceId`, including suffixes. Use direct MCP tools or the stable
-   dispatcher `webmcp_call_tool`. For a single tab the first call is
-   `{"name":"workspace_status","arguments":{}}`. Read structuredContent or
-   parse JSON text before using file and revision. If a tab joins or
-   disconnects, refresh the names. Never guess among multiple sources.
-5. If MCP cannot reach the right tab, skip repeated polling. Use direct WebMCP
-   in **that same tab** below. Avoid installing anything, changing settings,
-   searching the desktop or opening a different browser. If the IDE shows
-   **Update ready**, check which tools this tab offers. Keep other tabs open.
+1. Start the relay **before** opening the IDE. Take one of these paths.
+
+   - If the project MCP server is available, call `webmcp_list_sources`
+     on `x2c-ide` and keep the existing source IDs. In Codex look for
+     `tools.mcp__x2c_ide__webmcp_list_sources`.
+   - **Cloned during this chat?** If the MCP tools are absent, run
+     `node mcp.mjs` in the clone with `tty:true` and `yield_time_ms:1000`.
+     Keep its session ID. Wait for `"ready":true`. This bundled MCP client
+     starts the same server from .mcp.json. No install or restart is needed.
+
+2. For a new app open the IDE once. In Codex use `open_in_codex` with
+   `{target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"}`.
+   If queued, show this chat once with `navigate_to_codex_page` using
+   the returned threadId. If the panel tool is absent, use
+   `cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
+   In a client without an integrated browser, open the public IDE with
+   `webmcp_open_page` if appropriate. Preserve other sessions and tabs.
+3. If access is off, select **Connect agent** in this tab for the task.
+   Leave browser permission prompts to the user. Shared source links need
+   separate approval. **Agent access on** alone does not prove connectivity.
+4. Read `workspace_status` over MCP. Use the current file and revision to
+   create the named draft immediately.
+
+   - With the configured server, poll `webmcp_list_sources` briefly for
+     the new source at the exact URL with tools. For an existing session
+     use the source you already identified. Match `webmcp_list_tools`
+     entries by `sources[0].sourceId`. Pass the exact advertised name,
+     including any suffix, to `webmcp_call_tool` with `arguments`.
+     Refresh names when tabs change. Never guess among sources.
+   - With `node mcp.mjs`, send one JSON array per line to the same session.
+     It selects the new source, prints its ID and handles suffixes.
+     For example, use `write_stdin` with
+     `chars:JSON.stringify(["workspace_status",{}])+"\n"`.
+     Next send `["create_app",{"file":"…","revision":"…","name":"MyApp"}]`
+     with actual values. Use JSON.stringify for edits too. Read until a
+     complete reply arrives. Keep the printed source ID. To resume that
+     tab later, run `node mcp.mjs SOURCE_ID`. Send `quit` and a newline
+     after verification.
+
+If the tab stays missing, check access in that tab and the MCP error.
+Report any permission the user needs to grant. Keep the same connection
+and draft throughout the task.
 
 ## Build and verify
 
-Aim to open the named draft within 30 seconds. Use the same operations
-over either connection. Keep each response's exact file and revision.
+Aim to open the named draft within 30 seconds. Read structuredContent
+or parse JSON text. Keep each response's exact file and revision.
 
 1. Read workspace_status. For a new draft call create_app with file,
    revision and name without .x. For existing work use list_apps and
@@ -57,65 +70,15 @@ over either connection. Keep each response's exact file and revision.
    diagnostics and read_output to fix failures in place. Check the effect
    before retrying any edit or action. Preserve the user's changes.
 5. Use report_activity during longer work. Use inspect_ui and interact
-   or the visible preview to exercise each requested behavior. Verify
-   the effects. Leave the app running. In the integrated browser keep the
-   tab with `await tab.markDeliverable()`. Use built-in Share only when asked.
+   to exercise each requested behavior through MCP. Verify
+   the effects. Leave the app running. In Codex keep the tab with
+   `await tab.markDeliverable()` when available. Use Share only when asked.
 
 Continue through the whole request. A probe, a successful build or a
 progress update is no reason to stop. If one feature is blocked, name
 the missing operation and finish the independent parts in this draft.
 Polish layout, legibility and feedback. Avoid unrelated features and
 custom drawing when standard widgets do the job.
-
-## Direct WebMCP fallback in Codex
-
-In cua_repl, bind the intended tab and fetch its tools in one call.
-If this session has one matching tab, use
-`let tab = await cua.getTab({url:"https://x2c.build/ide/"},{browser:"iab"})`.
-Limit each cua_repl call to four WebMCP operations, including loops.
-Larger batches can stall the browser and lose the REPL state.
-
-   ```js
-   let bridge = await tab.capabilities.get("webmcp")
-   let page = {kit:await bridge.fetchTools()}
-   let ide = async (name, args={}) => {
-     const kit = page.kit
-     const names = [...kit.description().matchAll(/"name"\s*:\s*"([^"]+)"/g)].map(m=>m[1])
-     const id = names.find(n=>n===name || n.startsWith(name+"__"))
-     if (!id) throw Error("Refresh IDE tools: "+name)
-     const r = await kit.call(id, args, {timeoutMs:45000})
-     return typeof r === "string" ? JSON.parse(r) : r
-   }
-   let target = s => {
-     if (!s?.file || !s.revision) throw Error("Read current file and revision")
-     return {file:s.file, revision:s.revision}
-   }
-   let ws = await ide("workspace_status")
-   nodeRepl.write(ws)
-   ```
-
-For a new app, substitute the requested name and check the result.
-
-   ```js
-   let made = await ide("create_app", {...target(ws), name:"MyApp"})
-   if (made.error) throw Error(made.error)
-   let src = await ide("read_source")
-   nodeRepl.write([src, await ide("language_guide"), await ide("ui_guide")])
-   ```
-
-Set `code` to the x2c source and run the first edit.
-
-   ```js
-   if (src.file !== made.file || src.revision !== made.revision) throw Error("Recheck draft")
-   let edit = await ide("apply_edit", {...target(src),find:src.source,replacement:code})
-   if (!edit.applied) throw Error(JSON.stringify(edit))
-   nodeRepl.write(await ide("build_and_run", {...target(edit),wait:true,timeoutMs:5000}))
-   ```
-
-Refresh `page.kit = await bridge.fetchTools()` each turn, after launch or
-navigation, and on stale registration. If the REPL resets, bind the same
-tab and recreate the helper. If WebMCP is unavailable use the visible
-editor and Run controls in that tab.
 
 ## Write x2c
 

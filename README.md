@@ -4,7 +4,7 @@ Clone this project, open it in your agent and describe your app. For example,
 “Make a two-player scoreboard with undo and reset. Show it running here.”
 
 The agent edits, runs and tests your program in the visible
-[public IDE](https://x2c.build/ide/). **My apps** saves source in that
+[public IDE](https://x2c.build/agent/). **My apps** saves source in that
 browser profile. A Git clone contains the starter, not your browser drafts.
 
 ```sh
@@ -21,18 +21,24 @@ Both start the same pinned local relay. For other clients, copy the
 the session. Configure the server only once. If your agent does not load
 [AGENTS.md](AGENTS.md) automatically, point it there.
 
+If the agent clones this project during a conversation, its client may
+have already loaded the MCP configuration. The agent can run
+[`node mcp.mjs`](mcp.mjs) in the clone before opening the IDE. This
+client reads the same server entry and calls the relay over MCP on
+standard input and output. It needs no additional packages.
+
 Review the project before trusting its configuration. Select **Connect
 agent** in the IDE if access is off. Your browser may ask for local network
 access. The IDE remembers the grant. Shared source links require a new grant.
 
 The relay listens on loopback port 9444 and accepts the x2c.build browser
 origin. It has no password. Other local programs can use connected tools.
-Use **Disconnect agent** to revoke access. Direct WebMCP in the integrated
-browser also works without the relay.
+Use **Disconnect agent** to revoke access.
 
-If **Update ready** appears, the open IDE can still run an older version.
-Save your drafts and finish active sessions before closing all IDE windows.
-Reopen the IDE to load the update.
+[The online entry point](https://x2c.build/agent/) loads the current IDE
+even when the [offline IDE](https://x2c.build/ide/) shows **Update ready**.
+Both share your drafts in the same browser profile. You can leave other
+windows open.
 
 ## Keep working
 
