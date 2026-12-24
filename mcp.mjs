@@ -25,7 +25,7 @@ try {
         print({sourceId});
       }
       if (command === 'app') print(await session.app(args, ...rest));
-      else if (command === 'new') print(await session.create(args));
+      else if (command === 'new') print(await session.create(args, ...rest));
       else if (command === 'build') print(await session.build(args, ...rest));
       else if (command === 'test') print(await session.test(args));
       else print(await ide(name, args, command === 'schema'));

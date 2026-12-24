@@ -50,8 +50,10 @@ export function drafts(ide) {
     return {...await build(source), source};
   }
 
-  async function create(name) {
+  async function create(name, topics = []) {
     if (draft) throw Error('This session already created ' + draft.file);
+    if (!Array.isArray(topics) || topics.length > 8 || topics.some(t => typeof t !== 'string' || !t.trim()))
+      throw Error('Expected an array of up to eight nonempty topic or symbol names.');
     const status = await ide('workspace_status');
     const made = await ide('create_app', {...target(status), name});
     if (made.error) return made;
@@ -60,15 +62,19 @@ export function drafts(ide) {
         made.revision !== read.revision || !read.source) throw Error('Draft changed. Read source again.');
     draft = read;
     await ide('report_activity', {text:'Building ' + name, state:'working'});
-    return {
+    const result = {
       ...draft,
       language:(await ide('language_guide')).guide,
       ui:(await ide('ui_guide')).guide,
-      next:'For a standard control app, send ["build",source,steps] now. Use the frame above and ' +
-        'the controls in AGENTS.md. Fit the result and controls in 360 × 250 points. ' +
-        'For a large button use size: CUI_SIZE_LG. Buttons have no height option. ' +
-        'Use String.format("%.2f", value) for fixed decimals. Skip optional artwork and API searches.'
+      next:'Use this draft and the guides above. Send ["build",source,steps] with the requested behavior. ' +
+        'Look up only missing APIs or a specific diagnostic.'
     };
+    // Optional help must not hide an already-created draft.
+    if (topics.length) {
+      try { result.help = await ide('lookup', {query:topics}); }
+      catch (error) { result.help = {error:error.message}; }
+    }
+    return result;
   }
 
   async function build(source, steps = []) {

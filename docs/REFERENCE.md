@@ -7,7 +7,7 @@ The bundled client groups the IDE calls into these commands.
 | Command | Result |
 | --- | --- |
 | `["app","MyApp",state,body]` | Create and run a simple app with your x2c declarations and frame statements |
-| `["new","MyApp"]` | A new draft in the newly connected tab, its source and the IDE guides |
+| `["new","MyApp",["collections","Ui.search"]]` | A draft, source and guides, with help for an optional list of up to eight names |
 | `["build",source,steps]` | A guarded edit, a build, and the observed results of the steps |
 | `["test",steps]` | Another sequence of interactions with the running revision |
 
@@ -15,6 +15,13 @@ For simple controls, `app` supplies the window, loop, title and column.
 It returns the complete editable x2c program. For custom layouts, device
 access or more complex behavior, start with `new` and send a full program
 with `build`. Both paths use the same revision checks and MCP tools.
+
+Pick the APIs your design needs. For a file browser, include `devices`
+and `collections`. For custom drawing, request `canvas` and the drawing
+methods you use. Read `help.results` in order. Reuse the supplied examples
+and signatures. If a name is missing, use a single focused search.
+The bundled client also accepts `["lookup",{"query":["Ui.row","Ui.slider"]}]`.
+On IDEs with string-only lookup the client requests each name in turn.
 
 Send JSON arrays one per line. Use a button label for a press and a
 label or ID paired with a value for an input change. Each result shows
@@ -70,6 +77,40 @@ design. Keep necessary low-level operations at the API boundary.
 - `Bytes` already names a pointer type in x2c. For a byte count use a
   64-bit integer with a distinct name such as `ByteCount`.
 
+### Growable records and keyed totals
+
+Declare the types at file scope. The arrays grow on `push`. Keep an index
+across pushes and read `rows[i]` when needed. Resizing can move the data.
+
+```x2c
+typedef struct Sale { String shop; uint64_t cents; } Sale;
+$array.of(Sales, Sale);
+$map.of(Revenue, String, uint64_t);
+
+static uint64_t busiestShopSales(Sales rows) {
+  auto Revenue totals = Revenue.new();
+  uint64_t highest = 0;
+  foreach (Sale row in rows) {
+    totals[row.shop] += row.cents;
+    if (totals[row.shop] > highest) highest = totals[row.shop];
+  }
+  return highest;
+}
+```
+
+```x2c
+// In main, before the frame loop
+auto Sales rows = Sales.new();
+rows.push((Sale){"North", 725});
+rows.push((Sale){"West", 850});
+rows.push((Sale){"North", 250});
+uint64_t best = busiestShopSales(rows); // 975 cents
+```
+
+The map is released when the function returns. The rows live through
+the frame loop. Reuse the collection with `rows.clear()`. Recompute totals
+when data changes.
+
 ## iPhone and device access
 
 - Use `ui.viewport_size()` and touch-sized controls. Use ui.request_redraw()
@@ -84,6 +125,10 @@ design. Keep necessary low-level operations at the API boundary.
   support. When the running SDK provides x2c_device_pick and
   x2c_device_metadata, request metadata from a tap. If directory selection
   is unsupported, offer file selection. Metadata does not grant file contents.
+  See [device-files.x](../examples/device-files.x) for a complete example.
+  It isolates packet decoding in one helper, copies each UTF-8 path with
+  `String.new_len` before the next poll, and keeps 64-bit sizes in a typed array.
+  Adapt it to the requested app. A picker prompt alone proves no data arrived.
   The x2cui file_picker and file_browser widgets can show app-supplied
   entries. Their default cui_fs_list returns -1 on Wasm, even if the
   native help says "local disk". Neither opens the iPhone Files picker.

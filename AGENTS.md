@@ -43,10 +43,12 @@ ui.row (width: fill, gap: 8) {
 }
 ```
 
-For larger projects, plan the design around the request. Start with
-`await eval(load("ide"))(["new","MyApp"],dir)` for the draft and live
-guides. Then send `["build",source,steps]` with the full x2c program.
-Use the same command to refine either kind of app.
+For larger projects, plan around the request. Start with
+`await eval(load("ide"))(["new","MyApp",["collections","Ui.search"]],dir)`.
+Use a valid draft name (letter first, then letters, digits or underscores,
+32 characters max). Replace the optional list with just the missing APIs.
+The reply includes the draft, guides and requested help. Build the requested
+behavior with `["build",source,steps]`. Use diagnostics to guide further lookups.
 
 ## Verify and deliver
 
@@ -75,8 +77,8 @@ Write idiomatic x2c with two-space indentation, shallow blocks, methods,
 collections and interpolated strings. If you reach for `->` or pointer
 arithmetic, check for a higher-level x2c API first. Preserve user changes.
 
-Read [the reference](docs/REFERENCE.md) for existing projects, raw MCP calls,
-advanced controls, iPhone, microphone, camera, files and folders. For
-device access check the live SDK before choosing a design. Use
-`["lookup",{"query":"devices"}]` or `["lookup",{"query":"microphone"}]`.
+For growable records use `$array.of`. For keyed totals use `$map.of`.
+Include `devices` or `microphone` in the draft request for live SDK support.
+For selected files and folders see [the metadata example](examples/device-files.x).
+Use [the reference](docs/REFERENCE.md) for specific questions.
 Verify actual device data and handle denial or unsupported features.

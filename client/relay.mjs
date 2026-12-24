@@ -42,6 +42,15 @@ export async function invoke(sourceId, name, args = {}, schema = false) {
     (t.name === name || t.name === name + '_' + t.sources[0].tabId.slice(0, 4)));
   if (!tool) throw Error('No ' + name + ' on the selected MCP source. Check the tab.');
   if (schema) return {description:tool.description, inputSchema:tool.inputSchema};
+  // Older IDEs accept only a string. Resolve the tab once for the entire request.
+  if (name === 'lookup' && Array.isArray(args.query) && tool.inputSchema.properties.query.type === 'string') {
+    const results = [];
+    for (const query of args.query) {
+      const reply = await call('webmcp_call_tool', {name:tool.name, arguments:{query}});
+      results.push({query, ...reply});
+    }
+    return {results};
+  }
   return call('webmcp_call_tool', {name:tool.name, arguments:args});
 }
 export function close() {
