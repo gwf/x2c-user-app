@@ -144,6 +144,9 @@ design. Keep necessary low-level operations at the API boundary.
   conditional directory selection, location and motion. These are not
   general guest imports in the public IDE. Device Lab checks file metadata.
   Folder selection depends on showDirectoryPicker. Check the live guide.
+  The x2cui file_picker and file_browser widgets can show app-supplied
+  entries. Their default cui_fs_list returns -1 on Wasm, even if the
+  native help says "local disk". Neither opens the iPhone Files picker.
   The player's Choose build opens a Wasm program. It cannot feed a guest
   user files. My apps saves source. Runtime files are temporary and apps
   have no network access. For user data, support typed or pasted input
