@@ -42,7 +42,9 @@ a debugging port or a separate browser.
      `chars:JSON.stringify(["workspace_status",{}])+"\n"`.
      Next send `["create_app",{"file":"…","revision":"…","name":"MyApp"}]`
      with actual values. Use JSON.stringify for edits too. Read until a
-     complete reply arrives. Keep the printed source ID. To resume that
+     complete reply arrives. To check a tool's arguments, send
+     `["schema","interact"]` with the desired tool name.
+     Keep the printed source ID. To resume that
      tab later, run `node mcp.mjs SOURCE_ID`. Send `quit` and a newline
      after verification.
 
@@ -69,7 +71,8 @@ or parse JSON text. Keep each response's exact file and revision.
    Check running and outputCurrent for the intended revision. Use
    diagnostics and read_output to fix failures in place. Check the effect
    before retrying any edit or action. Preserve the user's changes.
-5. Use report_activity during longer work. Use inspect_ui and interact
+5. For longer work use `report_activity` with `{"text":"Checking controls","state":"working"}`.
+   Use `done` when finished. Use inspect_ui and interact
    to exercise each requested behavior through MCP. Verify
    the effects. Leave the app running. In Codex keep the tab with
    `await tab.markDeliverable()` when available. Use Share only when asked.

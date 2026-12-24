@@ -63,7 +63,8 @@ try {
   for await (const line of input) {
     if (line === 'quit') break;
     try {
-      const [name, args = {}] = JSON.parse(line);
+      const [command, args = {}] = JSON.parse(line);
+      const name = command === 'schema' ? args : command;
       if (!sourceId) {
         sourceId = await select();
         print({sourceId});
@@ -73,7 +74,8 @@ try {
       const tool = tools.find(t => t.sources.length === 1 && t.sources[0].sourceId === sourceId &&
         (t.name === name || t.name === name + '_' + t.sources[0].tabId.slice(0, 4)));
       if (!tool) throw Error('No ' + name + ' on the selected MCP source. Check the tab.');
-      print(await call('webmcp_call_tool', {name:tool.name, arguments:args}));
+      if (command === 'schema') print({description:tool.description, inputSchema:tool.inputSchema});
+      else print(await call('webmcp_call_tool', {name:tool.name, arguments:args}));
     } catch (error) {
       print({error:error.message});
     }
