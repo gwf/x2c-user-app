@@ -1,49 +1,53 @@
 # Build in the public x2c IDE
 
-Use MCP only for IDE work. Open one integrated browser tab and leave
-the app running there. Never switch to direct WebMCP, a local build or
-a debugging port. Share only on request.
+Use MCP only for IDE work. Open one integrated tab and leave the app
+running there. Never switch to direct WebMCP, a local build or a debugging
+port. Share only on request.
 
-## New clone in Codex
+## After cloning in Codex
 
-After cloning, start the bundled MCP client and open the IDE together
-in one functions.exec call. Replace DIR with the clone path. This works
-even if the chat started before the project MCP configuration loaded.
+For a small app with ordinary controls, adapt the first line to the
+requested app. Replace DIR with the clone path. Run the whole block in
+**one functions.exec call**. The rest is the complete connection and
+build sequence. No separate discovery, setup or wrapper functions needed.
 
 ```js
+const first = ["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
+ui.text(String.format("Two hours: %.2f km", speed * 2), size: 24);
+if (ui.button("Clear", disabled: speed == 0)) speed = 0;`]
 const p = await tools.exec_command({cmd:"node mcp.mjs",workdir:DIR,tty:true,yield_time_ms:1100})
 store("sid",p.session_id)
-if (!p.output.includes('"ready":true')) { text(p); exit() }
+if (!p.output.includes('"ready":true')) { store("first",first); text(p); exit() }
 const r = await tools.mcp__codex_app__open_in_codex({target:{type:"browser",url:"https://x2c.build/agent/"},placement:"right"})
 const tab = r.structuredContent ?? JSON.parse(r.content[0].text)
 if (tab.status==="queued") await tools.mcp__codex_app__navigate_to_codex_page({threadId:tab.threadId})
+text((await tools.write_stdin({session_id:p.session_id,chars:JSON.stringify(first)+"\n",yield_time_ms:5000})).output)
 ```
 
-If startup is pending, read the same session until ready, then open the
-tab. The client waits for the new source ID. No separate discovery,
-setup calls or helper scripts needed. If the panel tool is absent, use
+`["app",name,state,body]` takes two strings of real x2c code. The state
+declarations go before the loop. The body goes in a full-width column
+under the title. The client selects the new source ID, creates the draft,
+reads the IDE guides, applies your program and builds it. It returns the
+complete editable source. Include all requested behavior. Never run a
+sample as a probe.
+
+For a larger project, plan the design around the request. Use
+`const first = ["new","MyApp"]` instead. Read the current source and live
+guides, then send `["build",source,steps]` with the complete x2c program.
+Use the same command to refine either kind of app.
+
+For pending startup, read the same session until ready, then resume
+the block at `open_in_codex` with the saved session and first command.
+If the panel tool is absent, use
 `cua.createBrowserTab("iab","https://x2c.build/agent/",{visible:true})`.
 Select **Connect agent** if off. Leave permission prompts to the user.
 
-## Choose the first build
+## Standard controls
 
-For a simple app with text, inputs or buttons, send **app** directly.
-Supply the requested behavior as x2c. The client inserts your declarations
-before the frame loop and your statements inside a padded, full-width
-column below the title. It creates the named draft, reads the IDE guides,
-applies the source with revision checks and builds it. Adapt this example
-to the request. Never run the example as a probe.
-
-```js
-const app = ["app","Trip","double speed = 4;",`ui.number("speed", speed, 0, 50, label: "Speed", decimals: 2, step: 0.25, width: fill);
-ui.text(String.format("Distance in two hours: %.2f", speed * 2), size: 24);
-if (ui.button("Clear", disabled: speed == 0)) speed = 0;`]
-text((await tools.write_stdin({session_id:load("sid"),chars:JSON.stringify(app)+"\n",yield_time_ms:5000})).output)
-```
-
-Use plain labels and the standard theme. Keep results and controls visible
-in 360 × 250 points. The preview can be smaller than the requested window.
-Use one row for related actions. Buttons support size and width, no height.
+Keep results and controls visible in 360 × 250 points. Use a compact
+row for related actions. Buttons support size and width, no height.
+Use plain labels and the standard theme. Look up a missing API when you
+need it. Skip artwork and custom drawing unless the request needs them.
 
 ```x2c
 // With int n = 0; in the state
@@ -53,12 +57,6 @@ ui.row (width: fill, gap: 8) {
   if (ui.button("Clear", disabled: !n)) n = 0;
 }
 ```
-
-For larger projects, design the app around the user's requirements. Use
-`["new","MyApp"]` for a named draft, current source and live guides. Send
-`["build",source,steps]` with the complete x2c program. Both paths allow
-later edits with `build`. Look up a missing API when you need it.
-Skip artwork and custom drawing unless the request needs them.
 
 ## Verify and deliver
 
