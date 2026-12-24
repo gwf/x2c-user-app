@@ -1,0 +1,10 @@
+[mcp_servers.x2c-ide]
+command = "npx"
+args = [
+  "-y",
+  "@mcp-b/webmcp-local-relay@7.1.2",
+  "--port=9444",
+  "--relay-id=x2c-build",
+  "--widget-origin=https://x2c.build"
+]
+startup_timeout_sec = 60

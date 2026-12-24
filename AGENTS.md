@@ -1,35 +1,73 @@
-# Build x2c apps in the public IDE
+# Build apps in the public x2c IDE
 
-For an app request, work in the user's visible **integrated browser** at
-https://x2c.build/ide/ from first edit through handoff. The IDE is the
-workspace. No shell setup, MCP server installation, private checkout,
-separate Chrome, localhost, headless copy or standalone prototype is needed.
+Use https://x2c.build/ide/ as the visible workspace from first edit through
+handoff. Prefer the project's **x2c-ide MCP** connection. It forwards the
+page's WebMCP tools. Work in one tab. No local project build, extra browser,
+debugging port or separate prototype is needed.
 
 ## Start immediately
 
-1. Reuse the requested IDE tab. For a new app, open the IDE in this
-   chat with the Codex app tool `open_in_codex` first.
+1. Discover `webmcp_list_sources` on x2c-ide. If available, list sources
+   before opening a new tab. This identifies tabs that belong to other
+   sessions. Reuse a tab the user specified.
+2. For a new app open the public IDE in the integrated browser. In Codex
+   use `open_in_codex` with
+   `{target:{type:"browser",url:"https://x2c.build/ide/"},placement:"right"}`.
+   If queued and the user wants the app shown here, show this chat once
+   with `navigate_to_codex_page` using the returned threadId. If the panel
+   tool is absent, use `cua.createBrowserTab("iab","https://x2c.build/ide/",{visible:true})`.
+   In a client without an integrated browser use the user's visible IDE or
+   open it with `webmcp_open_page` if appropriate.
+3. If access is off in the requested IDE, select **Connect agent** for
+   this task. Leave browser, local network and device permissions to the
+   user. Shared source links need separate approval.
+4. Call `webmcp_list_sources` again. Match the new or requested IDE source
+   by origin, URL and source ID. Call `webmcp_list_tools` and keep the names
+   for that source, including suffixes. Use direct MCP tools or the stable
+   dispatcher `webmcp_call_tool`. For a single tab the first call is
+   `{"name":"workspace_status","arguments":{}}`. Read structuredContent or
+   parse JSON text before using file and revision. If a tab joins or
+   disconnects, refresh the names. Never guess among multiple sources.
+5. If MCP cannot identify or reach this tab promptly, use direct WebMCP
+   in **that same tab** below. Avoid installing anything, changing settings,
+   searching the desktop or opening a different browser.
 
-   ```js
-   {target:{type:"browser",url:"https://x2c.build/ide/"},placement:"right"}
-   ```
+## Build and verify
 
-   A background chat can return `queued` and have no browser yet. If the
-   user wants the work shown in this chat, show this chat once with
-   `navigate_to_codex_page` using that result's threadId. Then in cua_repl:
+Aim to open the named draft within 30 seconds. Use the same operations
+over either connection. Keep each response's exact file and revision.
 
-   ```js
-   let tab = await cua.getTab({url:"https://x2c.build/ide/"}, {browser:"iab"})
-   ```
+1. Read workspace_status. For a new draft call create_app with file,
+   revision and name without .x. For existing work use list_apps and
+   open_app. Preserve other drafts and examples.
+2. Read the selected draft with read_source. Check language_guide and
+   ui_guide. Look up only what the requested behavior needs.
+3. Build useful behavior with standard controls first. Call apply_edit
+   with the current file, revision, a unique find string and replacement.
+   For a newly created draft verify its identity and use its exact source
+   as find. Verify applied. If unsaved, preserve the in-memory edit.
+4. Call build_and_run with the **edited** file and revision, wait:true
+   and timeoutMs:5000. On a timeout or pending build poll workspace_status.
+   Check running and outputCurrent for the intended revision. Use
+   diagnostics and read_output to fix failures in place. Check the effect
+   before retrying any edit or action. Preserve the user's changes.
+5. Use report_activity during longer work. Use inspect_ui and interact
+   or the visible preview to exercise each requested behavior. Verify
+   the effects. Leave the app running. In the integrated browser keep the
+   tab with `await tab.markDeliverable()`. Use built-in Share only when asked.
 
-   If the panel tool is absent, use `cua.createBrowserTab("iab",
-   "https://x2c.build/ide/", {visible:true})` instead. Bindings are per
-   chat. Do not search the desktop, change settings or install plugins.
+Continue through the whole request. A probe, a successful build or a
+progress update is no reason to stop. If one feature is blocked, name
+the missing operation and finish the independent parts in this draft.
+Polish layout, legibility and feedback. Avoid unrelated features and
+custom drawing when standard widgets do the job.
 
-2. If the IDE shows **Connect agent** and access is off, click it in that
-   tab. This enables IDE editing and running. Leave OS and device permission
-   prompts to the user. WebMCP belongs to the tab. Use its current tool
-   names, including any suffix. In the next browser calls use this helper.
+## Direct WebMCP fallback in Codex
+
+In cua_repl bind the intended tab first, for example
+`let tab = await cua.getTab({url:"https://x2c.build/ide/"},{browser:"iab"})`.
+Limit each cua_repl call to four WebMCP operations, including loops.
+Larger batches can stall the browser and lose the REPL state.
 
    ```js
    let bridge = await tab.capabilities.get("webmcp")
@@ -50,11 +88,7 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    nodeRepl.write(ws)
    ```
 
-3. Aim to have the requested draft open within 30 seconds. Use its actual
-   name without .x. For existing work use list_apps and open_app. Preserve
-   other drafts and examples. Keep each cua_repl call to four or fewer
-   WebMCP operations, including tests in loops. A large batch can stall
-   the browser for five minutes and lose all REPL variables.
+For a new app, substitute the requested name and check the result.
 
    ```js
    let made = await ide("create_app", {...target(ws), name:"MyApp"})
@@ -63,45 +97,19 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
    nodeRepl.write([src, await ide("language_guide"), await ide("ui_guide")])
    ```
 
-4. Build the first useful behavior with standard controls before exploring
-   custom drawing or polish. Look up only what that behavior needs.
-   For the new draft, set `code` to your x2c source and run:
+Set `code` to the x2c source and run the first edit.
 
    ```js
    if (src.file !== made.file || src.revision !== made.revision) throw Error("Recheck draft")
    let edit = await ide("apply_edit", {...target(src),find:src.source,replacement:code})
    if (!edit.applied) throw Error(JSON.stringify(edit))
-   let run = await ide("build_and_run", {...target(edit),wait:true,timeoutMs:5000})
-   nodeRepl.write(run)
+   nodeRepl.write(await ide("build_and_run", {...target(edit),wait:true,timeoutMs:5000}))
    ```
 
-   A slow build can outlast the browser call. On timedOut, a transport
-   error or a pending build, poll workspace_status. Never restart blindly.
-   Check the intended file, revision, running and outputCurrent. Use
-   diagnostics and read_output to fix errors in place. Read the current
-   source for further edits.
-
-## Stay with the user
-
-Refresh `page.kit = await bridge.fetchTools()` each turn, after a launch
-or navigation, and on a stale registration. Update the property so the
-helper sees it.
-If the REPL resets, bind the same tab and recreate the helper. Re-read
-source before retrying a change. Keep user edits. If the effect is
-uncertain, check before repeating it. If WebMCP is unavailable, use the
-editor and Run controls in **the same visible tab**. Keep the app open
-with `await tab.markDeliverable()`.
-
-Use report_activity for longer work. Exercise the requested behavior with
-inspect_ui and interact or the visible preview. Check each effect. Keep
-each test small enough for the four-operation budget above.
-
-Continue through the whole request. A probe, a successful build or a
-progress update is no reason to stop. If one feature is blocked, name
-the missing operation and keep building the independent parts in this
-draft. Polish the layout, legibility and feedback. Avoid unrelated features
-and custom rendering when the standard widgets do the job. Use the IDE's
-built-in Share when requested. Never invent a delivery URL.
+Refresh `page.kit = await bridge.fetchTools()` each turn, after launch or
+navigation, and on stale registration. If the REPL resets, bind the same
+tab and recreate the helper. If WebMCP is unavailable use the visible
+editor and Run controls in that tab.
 
 ## Write x2c
 
@@ -136,14 +144,15 @@ design. Keep necessary low-level operations at the API boundary.
 - Use `ui.viewport_size()` and touch-sized controls. Use ui.request_redraw()
   for animation or ui.request_wakeup(seconds) for timed updates. The pane
   can differ from App.open's requested dimensions.
-- For microphone input use `await ide("lookup",{query:"microphone"})`.
+- For microphone input call `lookup` with `query:"microphone"`.
   The SDK links SDL2 and omits SDL_audio.h. Use the example's declarations.
   Check changing samples, handle waiting and denial, and release on Stop.
   A running app or a permission prompt alone proves no capture.
-- Device Lab uses a separate browser host for camera, file/photo pickers,
-  conditional directory selection, location and motion. These are not
-  general guest imports in the public IDE. Device Lab checks file metadata.
-  Folder selection depends on showDirectoryPicker. Check the live guide.
+- Check `lookup` for `devices` in the live IDE. Device Lab uses a separate
+  host for camera, location and sensors. File metadata requires SDK picker
+  support. When the running SDK provides x2c_device_pick and
+  x2c_device_metadata, request metadata from a tap. If directory selection
+  is unsupported, offer file selection. Metadata does not grant file contents.
   The x2cui file_picker and file_browser widgets can show app-supplied
   entries. Their default cui_fs_list returns -1 on Wasm, even if the
   native help says "local disk". Neither opens the iPhone Files picker.

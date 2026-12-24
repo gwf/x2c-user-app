@@ -1,17 +1,32 @@
-# Make an app in x2c.build
+# Build an app in x2c.build
 
-Open this project or a normal worktree in Codex Desktop with the integrated
-browser available. Describe your app. For example, “Make a two-player
-scoreboard with undo and reset.”
+Clone this project, open it in your agent and describe your app. For example,
+“Make a two-player scoreboard with undo and reset. Show it running here.”
 
-Follow the edits and try the result in the [public IDE](https://x2c.build/ide/).
-Ask for changes in the same conversation. **My apps** saves source in
-this browser profile. Use **Share** in Output for the running app and
-**Share source** in the file menu for editable source.
+The agent edits, runs and tests your program in the visible
+[public IDE](https://x2c.build/ide/). **My apps** saves source in that
+browser profile. A Git clone contains the starter, not your browser drafts.
 
-**Connect agent** allows the agent to read, edit and run programs in this
-IDE. Access is remembered in the browser profile. Use **Disconnect agent**
-to revoke it. A shared source link requires its own connection.
+## Connect over MCP
 
-The integrated browser needs no project MCP server. The dedicated Chrome
-launcher and example configuration in `.codex/` are inactive by default.
+Use Node.js 22 or later. Open the project in a client that reads
+[.mcp.json](.mcp.json) or [Codex project settings](.codex/config.toml).
+Both start the same pinned local relay. For other clients, copy the
+`x2c-ide` server entry into the client's MCP configuration and restart
+the session. Configure the server only once. If your agent does not load
+[AGENTS.md](AGENTS.md) automatically, point it there.
+
+Review the project before trusting its configuration. Select **Connect
+agent** in the IDE if access is off. Your browser may ask for local network
+access. The IDE remembers the grant. Shared source links require a new grant.
+
+The relay listens on loopback port 9444 and accepts the x2c.build browser
+origin. It has no password. Other local programs can use connected tools.
+Use **Disconnect agent** to revoke access. Direct WebMCP in the integrated
+browser also works without the relay.
+
+## Keep working
+
+Ask for changes in the same conversation. **Share** in Output shares a
+running build. **Share source** in the file menu shares editable code.
+Review the sharing dialog before uploading anything.
