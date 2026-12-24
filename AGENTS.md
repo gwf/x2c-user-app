@@ -6,11 +6,12 @@ port. Share only on request.
 
 ## New clone in Codex
 
-Read this file and `codex.js` together. The adapter uses the bundled
+The complete start path for new apps is here and in `codex.js`.
+Read both together. The adapter uses the bundled
 MCP client and opens https://x2c.build/agent/ with `open_in_codex`.
 It handles the relay, new tab selection, source revisions and replies.
-Use it directly. It already calls the Codex panel tools and handles
-startup. Keep app code separate from the connection logic.
+Use it directly. Leave individual API lookups and client internals for
+a specific missing capability or error.
 
 For a trusted clone, after reviewing `codex.js`, load that committed
 adapter and build in **one functions.exec call**. If you saved its text
@@ -74,7 +75,7 @@ Write idiomatic x2c with two-space indentation, shallow blocks, methods,
 collections and interpolated strings. If you reach for `->` or pointer
 arithmetic, check for a higher-level x2c API first. Preserve user changes.
 
-Read [REFERENCE.md](REFERENCE.md) for existing projects, raw MCP calls,
+Read [the reference](docs/REFERENCE.md) for existing projects, raw MCP calls,
 advanced controls, iPhone, microphone, camera, files and folders. For
 device access check the live SDK before choosing a design. Use
 `["lookup",{"query":"devices"}]` or `["lookup",{"query":"microphone"}]`.

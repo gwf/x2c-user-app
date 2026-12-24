@@ -31,26 +31,8 @@ The optional [Codex adapter](codex.js) opens the integrated tab and
 keeps the MCP client session for subsequent commands. Review the adapter
 before using it in functions.exec. It runs with the agent's tool access.
 
-The bundled client groups the IDE calls into these commands.
-
-| Command | Result |
-| --- | --- |
-| `["app","MyApp",state,body]` | Create and run a simple app with your x2c declarations and frame statements |
-| `["new","MyApp"]` | A new draft in the newly connected tab, its source and the IDE guides |
-| `["build",source,steps]` | A guarded edit, a build, and the observed results of the steps |
-| `["test",steps]` | Another sequence of interactions with the running revision |
-
-For simple controls, `app` supplies the window, loop, title and column.
-It returns the complete editable x2c program. For custom layouts, device
-access or more complex behavior, start with `new` and send a full program
-with `build`. Both paths use the same revision checks and MCP tools.
-
-Send JSON arrays one per line. Use a button label for a press and a
-label or ID paired with a value for an input change. Each result shows
-the controls and text after the action. Check those against what you
-expected. The preview image is temporary. Send `quit` to end the client.
-The app stays open. See [AGENTS.md](AGENTS.md) for examples and individual
-MCP calls.
+See the [command reference](docs/REFERENCE.md) for individual calls,
+resuming existing drafts, x2c conventions and iPhone device capabilities.
 
 Review the project before trusting its configuration. Select **Connect
 agent** in the IDE if access is off. Your browser may ask for local network
