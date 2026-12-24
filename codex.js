@@ -4,13 +4,15 @@
   let sid = load("x2cSession");
   if (workdir) {
     if (sid) throw Error("An MCP client is already open. Omit the directory.");
-    const p = await tools.exec_command({cmd:"node mcp.mjs", workdir, tty:true, yield_time_ms:1000});
+    const p = await tools.exec_command({cmd:"node mcp.mjs", workdir, tty:true, yield_time_ms:800});
     sid = p.session_id;
     if (!sid) throw Error(p.output);
     store("x2cSession", sid);
     let log = p.output;
     for (let i = 0; !log.includes('"ready":true') && i < 3; i++) {
-      const r = await tools.write_stdin({session_id:sid, chars:"", yield_time_ms:1000});
+      // A blank line is a no-op. Empty terminal reads can wait several
+      // seconds even when the client is ready a moment later.
+      const r = await tools.write_stdin({session_id:sid, chars:"\n", yield_time_ms:[300,1000,10000][i]});
       log += r.output;
       if (!r.session_id) break;
     }

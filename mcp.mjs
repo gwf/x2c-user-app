@@ -60,12 +60,15 @@ try {
   const before = new Set((await sources()).map(s => s.sourceId));
   if (sourceId && !before.has(sourceId)) throw Error('That IDE source is no longer connected.');
   async function select() {
-    for (let i = 0; i < 60; i++) {
+    const deadline = performance.now() + 15000;
+    let interval = 50;
+    do {
       const tabs = (await sources()).filter(s => !before.has(s.sourceId));
       if (tabs.length > 1) throw Error('Several new IDE tabs connected. Cannot select one safely.');
       if (tabs.length === 1 && tabs[0].toolCount > 0) return tabs[0].sourceId;
-      await delay(250);
-    }
+      await delay(interval);
+      interval = Math.min(250, interval * 2);
+    } while (performance.now() < deadline);
     throw Error('No new MCP source. Check Connect agent and the browser permission for local access.');
   }
   // Raw input avoids terminal line-length limits for multiline x2c edits.
@@ -74,6 +77,7 @@ try {
   print({ready:true, existing:[...before], sourceId});
   for await (const line of input) {
     if (line === 'quit') break;
+    if (!line.trim()) continue;
     try {
       const [command, args = command === 'test' ? [] : {}, ...rest] = JSON.parse(line);
       const name = command === 'schema' ? args : command;
