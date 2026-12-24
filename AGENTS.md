@@ -33,8 +33,9 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
 
    ```js
    let bridge = await tab.capabilities.get("webmcp")
-   let kit = await bridge.fetchTools()
+   let page = {kit:await bridge.fetchTools()}
    let ide = async (name, args={}) => {
+     const kit = page.kit
      const names = [...kit.description().matchAll(/"name"\s*:\s*"([^"]+)"/g)].map(m=>m[1])
      const id = names.find(n=>n===name || n.startsWith(name+"__"))
      if (!id) throw Error("Refresh IDE tools: "+name)
@@ -52,7 +53,8 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
 3. Create the requested draft right away. Substitute its actual name
    without .x. For existing work use list_apps and open_app. Preserve
    other drafts and examples. Keep each cua_repl call to four or fewer
-   WebMCP operations. Large batches can exhaust the browser's round limit.
+   WebMCP operations, including tests in loops. A large batch can stall
+   the browser for five minutes and lose all REPL variables.
 
    ```js
    let made = await ide("create_app", {...target(ws), name:"MyApp"})
@@ -79,11 +81,13 @@ separate Chrome, localhost, headless copy or standalone prototype is needed.
 
 ## Stay with the user
 
-Refresh `kit = await bridge.fetchTools()` each turn, after navigation, or on
-a stale registration. Re-read source before retrying a change. Keep user
-edits. If the effect is uncertain, check before repeating it. If WebMCP is
-unavailable, use the editor and Run controls in **the same visible tab**.
-Keep it open with `await tab.markDeliverable()`.
+Refresh `page.kit = await bridge.fetchTools()` each turn, after navigation
+or on a stale registration. Update the property so the helper sees it.
+If the REPL resets, bind the same tab and recreate the helper. Re-read
+source before retrying a change. Keep user edits. If the effect is
+uncertain, check before repeating it. If WebMCP is unavailable, use the
+editor and Run controls in **the same visible tab**. Keep the app open
+with `await tab.markDeliverable()`.
 
 Use report_activity for longer work. Exercise the requested behavior with
 inspect_ui and interact or the visible preview. Check the result yourself.
@@ -114,16 +118,20 @@ design. Keep necessary low-level operations at the API boundary.
 
 ## iPhone and device access
 
-- Use the actual pane size and touch-sized controls. Use ui.request_redraw()
-  for animation or ui.request_wakeup(seconds) for timed updates.
+- Use `ui.viewport_size()` and touch-sized controls. Use ui.request_redraw()
+  for animation or ui.request_wakeup(seconds) for timed updates. The pane
+  can differ from App.open's requested dimensions.
 - For microphone input use `lookup({query:"microphone"})` immediately.
   The SDK links SDL2 and omits SDL_audio.h. Use the example's declarations.
   Check changing samples, handle waiting and denial, and release on Stop.
   A running app or a permission prompt alone proves no capture.
 - Device Lab uses a separate browser host for camera, file/photo pickers,
   conditional directory selection, location and motion. These are not
-  general guest imports in the public IDE. Check the live guide for updates.
+  general guest imports in the public IDE. Its file test checks metadata.
+  Folder selection depends on showDirectoryPicker. Check the live guide.
   The player's Choose build opens a Wasm program. It cannot feed a guest
-  user files. Avoid inventing imports, patching the platform or faking data.
+  user files. My apps saves source. Runtime files are temporary and apps
+  have no network access. For user data, support typed or pasted input
+  where practical. Avoid inventing imports, patching the host or faking data.
 - Start permission-sensitive actions from a tap. Treat preview, shared
   player and iPhone Home Screen as separate tests. Report only what ran.
