@@ -38,7 +38,26 @@ Match the new or previously identified source by URL and source ID.
 Use `webmcp_list_tools` and pass the exact name for that source, including
 suffixes, to `webmcp_call_tool` with `arguments`. Never guess among tabs.
 The bundled client also accepts `["tool_name",args]` and `["schema","interact"]`.
-To reconnect use `node mcp.mjs SOURCE_ID` with the saved ID.
+To reconnect use `node mcp.mjs SOURCE_ID` while that ID is still connected.
+
+### Reload a saved project after an IDE update
+
+1. Select a saved local source file. Send `["prepare_reload"]` in the
+   current client. Wait for `prepared:true` and check the reported paths.
+2. Keep the client running. Reload just that tab. Avoid opening other IDE
+   tabs during the reload.
+3. Send `["resume"]`. The client waits for the old ID to disappear and
+   exactly one new IDE source. It reopens the saved file if necessary,
+   compares the project and visible shared sources, then returns the new
+   source ID and revision. Use the fresh revision for raw calls. Rebuild
+   explicitly. The client never repeats edits or starts a build on resume.
+
+If the tab disconnects after preparation, follow step 3 when it returns.
+If the client reports several new tabs or different files, it stays paused.
+Check the tab and files before trying again. If you lost the original
+connection before preparation, identify the tab by disconnecting and
+reconnecting **Connect agent** in that tab and comparing MCP source lists.
+Reconnect by the confirmed ID. Read the files again before editing.
 
 Read workspace_status. Use create_app for new drafts or list_apps and
 open_app to resume. Read source and guides. Use apply_edit with the exact

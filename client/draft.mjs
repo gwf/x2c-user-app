@@ -142,7 +142,10 @@ export function drafts(ide) {
     } else result.previewError = shot.error;
     return finish(result);
   }
-  return {app, create, build, test, close() {
+  function resume(read) {
+    if (draft) draft = draft.file === read.file && draft.source === read.source ? read : undefined;
+  }
+  return {app, create, build, test, resume, close() {
     if (directory) rmSync(directory, {recursive:true, force:true});
   }};
 }

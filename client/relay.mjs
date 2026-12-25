@@ -33,7 +33,7 @@ async function call(name, args = {}) {
   return result.structuredContent ?? JSON.parse(result.content[0].text);
 }
 
-const sources = async () => (await call('webmcp_list_sources')).sources.filter(
+export const sources = async () => (await call('webmcp_list_sources')).sources.filter(
   s => s.origin === 'https://x2c.build' && s.url === 'https://x2c.build/agent/');
 export async function invoke(sourceId, name, args = {}, schema = false) {
   const {tools} = await call('webmcp_list_tools');
@@ -63,13 +63,15 @@ export async function connect(sourceId) {
   send({method:'notifications/initialized'});
   const before = new Set((await sources()).map(s => s.sourceId));
   if (sourceId && !before.has(sourceId)) throw Error('That IDE source is no longer connected.');
-  async function select() {
+  async function select(excluded = before, previous) {
     const deadline = performance.now() + 15000;
     let interval = 50;
     do {
-      const tabs = (await sources()).filter(s => !before.has(s.sourceId));
+      const connected = await sources();
+      const tabs = connected.filter(s => !excluded.has(s.sourceId));
       if (tabs.length > 1) throw Error('Several new IDE tabs connected. Cannot select one safely.');
-      if (tabs.length === 1 && tabs[0].toolCount > 0) return tabs[0].sourceId;
+      if (tabs.length === 1 && tabs[0].toolCount > 0 && !connected.some(s => s.sourceId === previous))
+        return tabs[0].sourceId;
       await delay(interval);
       interval = Math.min(250, interval * 2);
     } while (performance.now() < deadline);

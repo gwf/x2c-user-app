@@ -39,6 +39,6 @@
     if (result.preview) store("x2cPreview", result.preview);
     text(result);
   }
-  if ((!result || result.sourceId) && r.session_id) text("Reply pending. Call again with no arguments.");
+  if ((!result || (result.sourceId && !result.resumed)) && r.session_id) text("Reply pending. Call again with no arguments.");
   return result;
 })
