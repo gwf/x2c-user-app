@@ -1,4 +1,6 @@
 // Line-oriented MCP client for a session that cloned this project.
+import {writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {connect, invoke, sources, close} from './client/relay.mjs';
 import {snapshot} from './client/reload.mjs';
@@ -42,6 +44,18 @@ try {
         if (!ids.has(sourceId)) throw Error('The selected IDE tab has already disconnected.');
         pending = {ids, ...await snapshot(ide)};
         print({prepared:true, file:pending.read.file, paths:[...pending.files.keys()]});
+      }
+      else if (command === 'export_html') {
+        const [path] = rest;
+        if (typeof path !== 'string' || !/\.html$/i.test(path))
+          throw Error('Supply a new local .html path after the file, revision and attempt.');
+        const {html, file, revision, attempt, error} = await ide(command, args);
+        if (error) throw Error(error);
+        if (file !== args.file || revision !== args.revision || attempt !== args.attempt ||
+            typeof html !== 'string' || !html.startsWith('<!doctype html>'))
+          throw Error('The IDE did not return HTML for the requested build.');
+        writeFileSync(path, html, {flag:'wx'});
+        print({file, revision, attempt, path:resolve(path), bytes:Buffer.byteLength(html)});
       }
       else if (command === 'app') print(await session.app(args, ...rest));
       else if (command === 'new') print(await session.create(args, ...rest));

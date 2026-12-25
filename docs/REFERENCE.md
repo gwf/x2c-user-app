@@ -30,6 +30,25 @@ expected. The preview image is temporary. Send `quit` to end the client.
 The app stays open. See [AGENTS.md](../AGENTS.md) for examples and individual
 MCP calls.
 
+## Export a compiled app locally
+
+After testing the app, read `workspace_status` and verify the selected
+file and revision. The inspected executable needs the IDE. Make a
+separate normal build of the same revision before exporting.
+
+1. Send `["build_and_run",{"file":"local/Plan/main.x","revision":"REV","inspect":false,"wait":true}]`
+   with the actual file and revision. If still building, poll `workspace_status`.
+2. Check `running`, `outputCurrent`, `inspect:false` and the build attempt.
+3. Send `["export_html",{"file":"local/Plan/main.x","revision":"REV","attempt":2},"Plan.html"]`
+   with those exact values. Choose a new file. The client returns the
+   path and byte count. The IDE keeps running the normal build.
+
+The standalone HTML includes the executable, browser runtime and notices.
+It excludes workspace source and saved app data. No upload occurs.
+Raw MCP clients can call `export_html` with just the build identifiers
+and save the returned `html` string as UTF-8. Run again with inspection
+enabled to use `inspect_ui`.
+
 ## Existing projects and raw MCP calls
 
 If the client already loaded the project MCP server, use it directly.
