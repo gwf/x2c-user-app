@@ -1,8 +1,6 @@
 # Start in the public x2c IDE
 
-Use MCP only for IDE work. Leave the requested app running in one
-integrated tab. Never switch to direct WebMCP, a local build or a debug
-port. Share only on request.
+Use the normal MCP adapter for IDE authoring, testing and delivery. When MCP lacks a necessary operation, use the corresponding normal IDE control for an authorized reload, run, export or share. Keep the same project and preserve its drafts. Do not substitute direct WebMCP, local builds, debug ports, custom bridges or modified exports. Share only on request. Leave permission grants to the user.
 
 ## New clone in Codex
 
